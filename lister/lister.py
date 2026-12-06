@@ -34,7 +34,7 @@ from urllib.parse import quote, unquote
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 from flask import Flask, Response, abort, render_template_string, request
 from markupsafe import escape
 
@@ -862,15 +862,33 @@ def unauthorised(_):
     return Response("unauthenticated\n", status=401, mimetype="text/plain")
 
 
+def storage_unavailable(code):
+    return Response(
+        "<!doctype html><html lang=en><meta charset=utf-8>"
+        "<meta name=viewport content='width=device-width, initial-scale=1'>"
+        "<meta name=color-scheme content='dark light'>"
+        "<style>body{margin:0;padding:24px 16px;background:Canvas;color:CanvasText;"
+        "font:19px/1.4 ui-monospace,Menlo,Consolas,monospace}h1{font-size:28px;font-weight:400}"
+        "a{color:inherit}</style>"
+        "<title>Storage unavailable</title><h1>Storage unavailable</h1>"
+        f"<p>The file store did not answer ({code}). Try again in a few seconds.</p>"
+        "<p><a href=\"\">Reload</a></p>",
+        status=502,
+        mimetype="text/html",
+        headers={"Retry-After": "5", "Cache-Control": "no-store"},
+    )
+
+
 @app.errorhandler(ClientError)
 def upstream(err):
     log.error("garage: %s", err)
-    code = escape(str(err.response.get("Error", {}).get("Code", "error")))
-    return Response(
-        f"<h1>Storage unavailable</h1><p>{code}</p>",
-        status=502,
-        mimetype="text/html",
-    )
+    return storage_unavailable(escape(str(err.response.get("Error", {}).get("Code", "error"))))
+
+
+@app.errorhandler(BotoCoreError)
+def upstream_unreachable(err):
+    log.error("garage: %s", err)
+    return storage_unavailable(escape(type(err).__name__))
 
 
 def inherited_sockets():
