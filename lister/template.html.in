@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>{{ title }}</title>
+<title>{{ title|visible_name }}</title>
 <!-- zanni:fontpack -->
 <!-- zanni:gesso -->
 <style>
@@ -112,10 +112,10 @@
   </nav>
   {% endif %}
   <nav class="p-crumbs" aria-label="Where you are">
-    {% if not mine %}<a href="/">files</a>{% endif %}{% for c in crumbs %}{% if not (loop.first and mine) %}<span class="sep">/</span>{% endif %}{% if loop.last %}<span class="here">{{ c.name }}</span>{% else %}<a href="{{ c.href }}">{{ c.name }}</a>{% endif %}{% endfor %}
+    {% if not mine %}<a href="/">files</a>{% endif %}{% for c in crumbs %}{% if not (loop.first and mine) %}<span class="sep">/</span>{% endif %}{% if loop.last %}<span class="here">{{ c.name|visible_name }}</span>{% else %}<a href="{{ c.href }}">{{ c.name|visible_name }}</a>{% endif %}{% endfor %}
   </nav>
 
-  <div class="p-title"><h1>{{ heading }}</h1><p>{{ tally }}</p></div>
+  <div class="p-title"><h1>{{ heading|visible_name }}</h1><p>{{ tally }}</p></div>
   {% if is_home %}<p class="p-privacy">Only you can see these.</p>{% endif %}
 
   {% if select %}
@@ -129,7 +129,7 @@
 
   {% if dirs %}
   <div class="p-cards">
-    {% for d in dirs %}<a class="p-card" href="{{ d.href }}"><svg class="ic" style="--w:10;--h:8;--px:3px" viewBox="0 0 10 8" aria-hidden="true"><use href="#ic-folder"/></svg><b>{{ d.name }}</b></a>{% endfor %}
+    {% for d in dirs %}<a class="p-card" href="{{ d.href }}"><svg class="ic" style="--w:10;--h:8;--px:3px" viewBox="0 0 10 8" aria-hidden="true"><use href="#ic-folder"/></svg><b>{{ d.name|visible_name }}</b></a>{% endfor %}
   </div>
   {% endif %}
 
@@ -138,9 +138,9 @@
   <div class="p-grid">
     {% for f in day.files %}
     <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}"><a href="{{ f.toggle if select else (f.viewer or f.href) }}">
-      {% if f.thumb %}<img loading="lazy" decoding="async" width="{{ f.thumb_w }}" height="{{ f.thumb_h }}" src="{{ f.thumb_url }}" alt="{{ f.name }}">
+      {% if f.thumb %}<img loading="lazy" decoding="async" width="{{ f.thumb_w }}" height="{{ f.thumb_h }}" src="{{ f.thumb_url }}" alt="{{ f.name|visible_name }}">
       {% if f.kind == 'video' %}<span class="playglyph" aria-hidden="true"></span>{% endif %}
-      {% else %}<span class="glyph">{% if f.kind == 'video' %}@@PLAY@@{% endif %}<span>{{ f.name }}</span><span class="wait">preview on its way</span></span>{% endif %}
+      {% else %}<span class="glyph">{% if f.kind == 'video' %}@@PLAY@@{% endif %}<span>{{ f.name|visible_name }}</span><span class="wait">preview on its way</span></span>{% endif %}
       {% if f.heic %}<span class="heic">HEIC</span>{% endif %}
       <span class="mark">@@CHECK@@</span>
     </a></div>
@@ -150,7 +150,7 @@
 
   {% if other %}
   <div class="p-other">
-    {% for f in other %}<a class="p-row" href="{{ f.viewer or f.href }}"><svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-pdf"/></svg><span class="nm">{{ f.name }}</span><span class="sz">{{ f.size }}</span></a>{% endfor %}
+    {% for f in other %}<a class="p-row" href="{{ f.viewer or f.href }}"><svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-pdf"/></svg><span class="nm">{{ f.name|visible_name }}</span><span class="sz">{{ f.size }}</span></a>{% endfor %}
   </div>
   {% endif %}
 

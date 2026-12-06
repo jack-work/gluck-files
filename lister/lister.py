@@ -65,7 +65,15 @@ MEDIA_PLAYER_EXTENSIONS = (".mp3", ".m4a", ".m4b", ".aac", ".wav", ".oga", ".ogg
 with open(TEMPLATE, encoding="utf-8") as fh:
     PAGE = fh.read()
 
+BIDI_CONTROLS = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def visible_name(text):
+    return BIDI_CONTROLS.sub(lambda m: f"<U+{ord(m.group()):04X}>", text)
+
+
 app = Flask(__name__)
+app.jinja_env.filters["visible_name"] = visible_name
 PAGE_TEMPLATE = app.jinja_env.from_string(PAGE)
 log = logging.getLogger("gluck-files")
 
@@ -667,7 +675,7 @@ def media_viewer():
                 next_href = link(names[i + 1]) if i + 1 < len(names) else None
         except (ClientError, Unplaced):
             pass
-    return render_template_string(VIEWER_PAGE, title=key.rsplit("/", 1)[-1], uri=uri, kind=kind, scheme=reader_scheme(),
+    return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),
                                   folder=path_href(here), prev_href=prev_href, next_href=next_href,
                                   heic=key.lower().endswith((".heic", ".heif")),
                                   size=human(meta.get("ContentLength", 0)), when=when(meta.get("LastModified"))), {"Vary": "Cookie"}
