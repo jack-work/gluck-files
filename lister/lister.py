@@ -275,7 +275,7 @@ def listing(bucket, prefix, max_keys=None):
             )
 
         if len(dirs) + len(files) >= (max_keys or MAX_KEYS):
-            truncated = True
+            truncated = bool(page.get("IsTruncated"))
             break
         if not page.get("IsTruncated"):
             break
