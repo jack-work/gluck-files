@@ -891,7 +891,7 @@
           media-authz = suite "media-authz" "test_media_authz.py";
           viewer = suite "viewer" "test_viewer.py";
           bucket-for = suite "bucket-for" "test_lister.py";
-          hrefs = suite "hrefs" "test_hrefs.py";
+          hrefs = (suite "hrefs" "test_hrefs.py").overrideAttrs { LISTER_TEMPLATE_BUILT = listerTemplateFor pkgs; };
           storage-down = suite "storage-down" "test_storage_down.py";
           paging = suite "paging" "test_paging.py";
           bidi = (suite "bidi" "test_bidi.py").overrideAttrs { LISTER_TEMPLATE_BUILT = listerTemplateFor pkgs; };

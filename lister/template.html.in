@@ -132,7 +132,7 @@
 
   {% if dirs %}
   <div class="p-cards">
-    {% for d in dirs %}<a class="p-card" href="{{ d.href }}"><svg class="ic" style="--w:10;--h:8;--px:3px" viewBox="0 0 10 8" aria-hidden="true"><use href="#ic-folder"/></svg><b>{{ d.name|visible_name }}</b></a>{% endfor %}
+    {% for d in dirs %}<a class="p-card"{% if d.href %} href="{{ d.href }}"{% endif %}><svg class="ic" style="--w:10;--h:8;--px:3px" viewBox="0 0 10 8" aria-hidden="true"><use href="#ic-folder"/></svg><b>{{ d.name|visible_name }}</b></a>{% endfor %}
   </div>
   {% endif %}
 
@@ -140,7 +140,7 @@
   <div class="p-day"><span>{{ day.label }}{% if day.cont %} (continued){% endif %}</span><span class="n">{{ day.files|length }}</span>{% if day_href and not select %}<a class="save" href="{{ day_href(day.month) }}"><svg class="ic" style="--w:9;--h:9;--px:2px" viewBox="0 0 9 9" aria-hidden="true"><use href="#ic-down"/></svg> Save day</a>{% endif %}</div>
   <div class="p-grid">
     {% for f in day.files %}
-    <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}"><a href="{{ f.toggle if select else (f.viewer or f.href) }}">
+    <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}"><a{% if (f.toggle if select else (f.viewer or f.href)) %} href="{{ f.toggle if select else (f.viewer or f.href) }}"{% endif %}>
       {% if f.thumb %}<img loading="lazy" decoding="async" width="{{ f.thumb_w }}" height="{{ f.thumb_h }}" src="{{ f.thumb_url }}" alt="{{ f.name|visible_name }}">
       {% if f.kind == 'video' %}<span class="playglyph" aria-hidden="true"></span>{% endif %}
       {% else %}<span class="glyph">{% if f.kind == 'video' %}@@PLAY@@{% endif %}<span>{{ f.name|visible_name }}</span><span class="wait">preview on its way</span></span>{% endif %}
@@ -153,7 +153,7 @@
 
   {% if other %}
   <div class="p-other">
-    {% for f in other %}<a class="p-row" href="{{ f.viewer or f.href }}"><svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-pdf"/></svg><span class="nm">{{ f.name|visible_name }}</span><span class="sz">{{ f.size }}</span></a>{% endfor %}
+    {% for f in other %}<a class="p-row"{% if f.viewer or f.href %} href="{{ f.viewer or f.href }}"{% endif %}><svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-pdf"/></svg><span class="nm">{{ f.name|visible_name }}</span><span class="sz">{{ f.size }}</span></a>{% endfor %}
   </div>
   {% endif %}
 

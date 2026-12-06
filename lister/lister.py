@@ -228,9 +228,10 @@ def when(dt):
 
 
 def path_href(key):
-    href = quote(key, safe="/")
-    lead = len(href) - len(href.lstrip("/"))
-    return "/" + "%2F" * lead + href[lead:]
+    segments = key[:-1].split("/") if key.endswith("/") else key.split("/")
+    if key and any(not p or p in (".", "..") or p.endswith((".", " ")) for p in segments):
+        return None
+    return "/" + quote(key, safe="/")
 
 
 def crumbs_for(prefix):
@@ -270,11 +271,12 @@ def listing(bucket, prefix, max_keys=None):
             key = outer + obj["Key"]
             if key == prefix or key.endswith("/"):
                 continue
+            href = path_href(key)
             files.append(
                 {
                     "name": key[len(prefix):],
-                    "href": path_href(key),
-                    "viewer": viewer_href(path_href(key)) if plays_in_viewer(key) else None,
+                    "href": href,
+                    "viewer": viewer_href(href) if href and plays_in_viewer(key) else None,
                     "size": human(obj.get("Size", 0)),
                     "bytes": obj.get("Size", 0),
                     "when": when(obj.get("LastModified")),
@@ -403,7 +405,7 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query):
         f["heic"] = f["name"].lower().endswith((".heic", ".heif"))
         f["picked"] = f["name"] in picks
         tag = thumbs.get(f["name"])
-        f["thumb"] = bool(tag) and f["kind"] in ("image", "video")
+        f["thumb"] = bool(tag) and bool(f["href"]) and f["kind"] in ("image", "video")
         if f["thumb"]:
             f["thumb_url"] = "/_thumb" + path_href(prefix + f["name"]) + "?v=" + quote(tag, safe="")
             f["thumb_w"] = f["thumb_h"] = THUMB_EDGE
@@ -670,7 +672,7 @@ def media_viewer():
             me = key[len(here):]
             if me in names:
                 i = names.index(me)
-                link = lambda n: viewer_href(path_href(here + n))
+                link = lambda n: path_href(here + n) and viewer_href(path_href(here + n))
                 prev_href = link(names[i - 1]) if i > 0 else None
                 next_href = link(names[i + 1]) if i + 1 < len(names) else None
         except (ClientError, Unplaced):

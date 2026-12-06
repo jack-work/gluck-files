@@ -8,6 +8,7 @@ href before it resolves it (trim C0 and space, drop tab and newline, read a
 backslash as a slash), then checks origin and round trip.
 """
 
+import os
 import re
 import unittest
 from urllib.parse import unquote, urljoin, urlsplit
@@ -15,6 +16,8 @@ from urllib.parse import unquote, urljoin, urlsplit
 from test_gateway import OBJECTS, Base, L
 
 PAGE = "https://files.example/dad/sub/"
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEMPLATE = os.environ.get("LISTER_TEMPLATE_BUILT") or os.path.join(HERE, "template.html.in")
 
 HOSTILE = (
     "\\evil.com",
@@ -37,7 +40,17 @@ HOSTILE = (
     "what?.txt",
     "100%.txt",
     "a%20b.txt",
+    "a/../../x",
+    "./x",
+    "..",
+    "x/..",
+    "a//b",
+    "notes.",
+    "trail ",
 )
+
+UNLINKED = ("/evil.com", "//evil.com", "/\\evil.com", " //evil.com", "\t//evil.com",
+            "a/../../x", "./x", "..", "x/..", "a//b", "notes.", "trail ")
 
 
 def browser_resolve(href):
@@ -48,6 +61,10 @@ def browser_resolve(href):
 
 class PathHref(unittest.TestCase):
     def assert_same_origin_and_faithful(self, key, href):
+        if href is None:
+            self.assertTrue(any(p in ("", ".", "..") or p.endswith((".", " "))
+                                for p in key.rstrip("/").split("/")), key)
+            return
         got = urlsplit(browser_resolve(href))
         self.assertEqual((got.scheme, got.netloc), ("https", "files.example"), (key, href))
         self.assertEqual(unquote(got.path), "/" + key, (key, href))
@@ -65,6 +82,11 @@ class PathHref(unittest.TestCase):
     def test_a_hostile_name_below_a_folder_stays_on_the_site(self):
         for key in HOSTILE:
             self.assert_same_origin_and_faithful("dad/" + key, L.path_href("dad/" + key))
+
+    def test_a_key_the_object_route_would_refuse_gets_no_link(self):
+        for key in UNLINKED:
+            self.assertIsNone(L.path_href(key), key)
+            self.assertIsNone(L.path_href("dad/" + key), key)
 
     def test_crumbs_and_parent_are_encoded(self):
         crumbs = L.crumbs_for("\\evil.com/a#b/")
@@ -100,6 +122,41 @@ class InTheListing(Base):
         self.assertIn("/hash%23tag.txt", hrefs)
         for href in hrefs:
             self.assertEqual(urlsplit(browser_resolve(href)).netloc, "files.example", href)
+
+
+class UnlinkedInThePage(Base):
+    KEYS = ["c0ffee/dir./x.txt", "c0ffee/notes.", "c0ffee/fine.txt"]
+
+    def setUp(self):
+        super().setUp()
+        self.template = L.PAGE_TEMPLATE
+        with open(TEMPLATE, encoding="utf-8") as fh:
+            L.PAGE_TEMPLATE = L.app.jinja_env.from_string(fh.read())
+        for k in self.KEYS:
+            OBJECTS[k] = 1
+        L.ACL.grant("user:admin", "", "list", "t")
+        L.ACL.grant("user:admin", "", "read", "t")
+
+    def tearDown(self):
+        L.PAGE_TEMPLATE = self.template
+        for k in self.KEYS:
+            OBJECTS.pop(k, None)
+        super().tearDown()
+
+    def test_unreachable_names_render_without_links(self):
+        r = self.get("/c0ffee/", user="admin")
+        self.assertEqual(r.status_code, 200)
+        body = r.get_data(as_text=True)
+        hrefs = re.findall(r'href="([^"]*)"', body)
+        self.assertIn("/c0ffee/fine.txt", hrefs)
+        self.assertTrue('<a class="p-card"><svg' in body)
+        self.assertTrue('<a class="p-row"><svg' in body)
+        self.assertNotIn("None", hrefs)
+        self.assertFalse([h for h in hrefs if "dir." in h or "notes." in h])
+        dirs, files, _, _ = L.listing("files", "c0ffee/")
+        self.assertEqual([d["href"] for d in dirs], [None])
+        self.assertEqual(sorted((f["name"], f["href"]) for f in files),
+                         [("fine.txt", "/c0ffee/fine.txt"), ("notes.", None)])
 
 
 if __name__ == "__main__":
