@@ -266,7 +266,7 @@ def listing(bucket, prefix, max_keys=None):
                 {
                     "name": key[len(prefix):],
                     "href": path_href(key),
-                    "viewer": viewer_href(quote("/" + key, safe="/")) if plays_in_viewer(key) else None,
+                    "viewer": viewer_href(path_href(key)) if plays_in_viewer(key) else None,
                     "size": human(obj.get("Size", 0)),
                     "bytes": obj.get("Size", 0),
                     "when": when(obj.get("LastModified")),
@@ -659,7 +659,7 @@ def media_viewer():
             me = key[len(here):]
             if me in names:
                 i = names.index(me)
-                link = lambda n: viewer_href(quote("/" + here + n, safe="/"))
+                link = lambda n: viewer_href(path_href(here + n))
                 prev_href = link(names[i - 1]) if i > 0 else None
                 next_href = link(names[i + 1]) if i + 1 < len(names) else None
         except (ClientError, Unplaced):
