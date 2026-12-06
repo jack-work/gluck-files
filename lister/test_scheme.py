@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The listing and the media viewer render the reader's light/dark choice from
 the zanni-scheme cookie that settings.kelliher.info sets, and nothing for any
-other value, so a forged cookie cannot reach the markup. The listing is
+other value, so a forged cookie cannot reach the markup. Without a choice both
+are dark. The listing is
 rendered through the BUILT template (LISTER_TEMPLATE_BUILT), not the stub."""
 import os
 import unittest
@@ -25,11 +26,11 @@ class Scheme(Base):
     def head(self, body):
         return body.split("<head>", 1)[0] if "<head>" in body else body.split("<meta", 1)[0]
 
-    def test_listing_follows_the_os_without_a_cookie(self):
+    def test_listing_is_dark_without_a_cookie(self):
         self.grant_dad()
         r, body = self.page("/dad/", None)
         self.assertNotIn("data-scheme", self.head(body))
-        self.assertIn("color-scheme: light dark", body)
+        self.assertIn(":root { color-scheme: dark;", body)
         self.assertIn("Cookie", r.headers.get("Vary", ""))
 
     def test_listing_pins_light_and_dark(self):
@@ -51,7 +52,7 @@ class Scheme(Base):
         L.s3.head_object = Mock(return_value={"ContentType": "audio/mpeg"})
         try:
             r, body = self.page("/_files/view?uri=%2Fdad%2Fnotes.mp3", "dark")
-            self.assertIn('<html data-scheme="dark">', body)
+            self.assertIn('<html lang=en data-scheme="dark">', body)
             self.assertIn("Cookie", r.headers.get("Vary", ""))
             r, body = self.page("/_files/view?uri=%2Fdad%2Fnotes.mp3", "x")
             self.assertNotIn("data-scheme=", self.head(body))
