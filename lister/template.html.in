@@ -23,6 +23,7 @@
   .p-crumbs a { color: var(--z-accent); text-decoration: none; padding: 6px 0; }
   .p-crumbs .sep { margin: 0 7px; color: var(--gold); }
   .p-crumbs .here { padding: 6px 0; }
+  .p-crumbs a, .p-crumbs .here, .p-title h1, .p-card b, .p-tile .glyph > span:not(.wait), .p-row .nm { unicode-bidi: isolate; }
   .p-title { padding: 14px 14px 6px; }
   .p-title h1 { margin: 0; font: 400 40px/1.05 var(--fontpack-display); letter-spacing: .04em; word-break: break-word; }
   .p-title p { margin: 4px 0 0; color: var(--z-muted); font: 19px/1.3 var(--fontpack-mono); }
