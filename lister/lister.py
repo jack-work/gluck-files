@@ -279,9 +279,11 @@ def listing(bucket, prefix, max_keys=None):
             break
         if not page.get("IsTruncated"):
             break
-        token = page.get("NextContinuationToken")
-        if not token:
+        nxt = page.get("NextContinuationToken")
+        if not nxt or nxt == token:
+            truncated = bool(nxt)
             break
+        token = nxt
 
     dirs.sort(key=lambda d: d["name"].lower())
     files.sort(key=lambda f: f["name"].lower())
@@ -374,9 +376,10 @@ def thumbs_for(client, where, inner):
                 found[n[:-4]] = (o.get("ETag") or "").strip('"')
         if not page.get("IsTruncated"):
             return found
-        token = page.get("NextContinuationToken")
-        if not token:
+        nxt = page.get("NextContinuationToken")
+        if not nxt or nxt == token:
             return found
+        token = nxt
 
 
 def provino(files, prefix, select, picks, thumbs, limit, after, query):

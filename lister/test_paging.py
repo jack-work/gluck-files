@@ -54,5 +54,23 @@ class Truncation(Base):
         self.assertEqual(self.folder(1500, max_keys=1000), (1000, True, 1000))
 
 
+def stuck(**_):
+    stuck.calls += 1
+    return {"Contents": [], "CommonPrefixes": [], "IsTruncated": True, "NextContinuationToken": "7e1a"}
+
+
+class StuckToken(Base):
+    def tearDown(self):
+        L.s3.list_objects_v2 = fake_list
+        super().tearDown()
+
+    def test_a_repeated_token_ends_the_listing_as_truncated(self):
+        stuck.calls = 0
+        L.s3.list_objects_v2 = stuck
+        dirs, files, truncated, shown = L.listing("files", "c0ffee/")
+        self.assertEqual((dirs, files, truncated, shown), ([], [], True, 0))
+        self.assertEqual(stuck.calls, 2)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
