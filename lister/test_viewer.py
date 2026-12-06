@@ -36,7 +36,7 @@ class Viewer(Base):
                 self.assertEqual(r.status_code,200,mime)
                 self.assertNotIn(b'<audio',r.data)
                 self.assertNotIn(b'<video',r.data)
-                self.assertIn(b'?download=1" download>Download</a>',r.data)
+                self.assertIn(b'?download=1" download="x.mp3">Download</a>',r.data)
         finally:L.s3.head_object=original
 
     def test_every_player_type_gets_a_player(self):

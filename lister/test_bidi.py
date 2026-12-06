@@ -124,6 +124,7 @@ class InTheViewer(Base):
         self.assertIn('<h1><bdi>invoice<span class="esc">&lt;U+202E&gt;</span>gpj</bdi>'
                       "<bdi class=x>.jpg</bdi></h1>", body)
         self.assertIn('alt="invoice&lt;U+202E&gt;gpj.jpg"', body)
+        self.assertIn('download="invoice&lt;U+202E&gt;gpj.jpg"', body)
         self.assertIn('src="/c0ffee/invoice%E2%80%AEgpj.jpg"', body)
 
 

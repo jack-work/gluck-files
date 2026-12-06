@@ -685,7 +685,7 @@ VIEWER_PAGE = (
     "</style>"
     "<title>{{ title }}</title>"
     "<div class=top><a href=\"{{ folder }}\" aria-label=Back>&#8249; Back</a><h1>{{ name }}</h1>"
-    "<a class=dl href=\"{{ uri }}?download=1\" download>Download</a></div>"
+    "<a class=dl href=\"{{ uri }}?download=1\" download=\"{{ title }}\">Download</a></div>"
     "<div class=stage>"
     "{% if kind == 'audio' %}<audio controls preload=metadata src=\"{{ uri }}\"></audio>"
     "{% elif kind == 'video' %}<video controls preload=metadata src=\"{{ uri }}\"></video>"

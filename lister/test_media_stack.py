@@ -481,7 +481,7 @@ api_bind_addr = "127.0.0.1:28393"
         self.assertEqual(status,200)
         self.assertNotIn(b'<audio',body)
         self.assertNotIn(b'<video',body)
-        self.assertIn(b'download>Download</a>',body)
+        self.assertIn(b'download="page.html">Download</a>',body)
         self.assertNotIn(b'PRIVATE_ACTIVE',body)
         self.denied(self.get('/_files/view?uri=%2Fdad%2F..%2Fwfh%2Fprivate.mp4'),document=True)
 
