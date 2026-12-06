@@ -239,9 +239,14 @@ def when(dt):
     return "" if dt is None else dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M")
 
 
+ROUTE_SEGMENTS = frozenset(("_files", "_media", "_save", "_thumb", "_upload"))
+
+
 def path_href(key):
     segments = key[:-1].split("/") if key.endswith("/") else key.split("/")
     if key and any(not p or p in (".", "..") or p.endswith((".", " ")) for p in segments):
+        return None
+    if segments[0] in ROUTE_SEGMENTS:
         return None
     return "/" + quote(key, safe="/")
 
@@ -705,7 +710,7 @@ def media_viewer():
         except (ClientError, Unplaced):
             pass
     return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), name=marked_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),
-                                  folder=path_href(here), prev_href=prev_href, next_href=next_href,
+                                  folder=path_href(here) or "/", prev_href=prev_href, next_href=next_href,
                                   heic=key.lower().endswith((".heic", ".heif")),
                                   size=human(meta.get("ContentLength", 0)), when=when(meta.get("LastModified"))), {"Vary": "Cookie"}
 

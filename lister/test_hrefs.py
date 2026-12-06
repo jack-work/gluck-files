@@ -88,6 +88,13 @@ class PathHref(unittest.TestCase):
             self.assertIsNone(L.path_href(key), key)
             self.assertIsNone(L.path_href("dad/" + key), key)
 
+    def test_a_bucket_root_key_named_like_a_route_gets_no_link(self):
+        for key in ("_upload", "_upload/", "_save/x.txt", "_files/", "_thumb/a.jpg", "_media/",
+                    "_media/a/b.mp3"):
+            self.assertIsNone(L.path_href(key), key)
+        for key in ("c0ffee/_upload/", "c0ffee/_media/a.mp3", "_uploads/", "upload/", "_Media/"):
+            self.assertEqual(L.path_href(key), "/" + key, key)
+
     def test_crumbs_and_parent_are_encoded(self):
         crumbs = L.crumbs_for("\\evil.com/a#b/")
         self.assertEqual([c["href"] for c in crumbs], ["/%5Cevil.com/", "/%5Cevil.com/a%23b/"])
@@ -99,7 +106,7 @@ class PathHref(unittest.TestCase):
 
 
 class InTheListing(Base):
-    KEYS = ["\\evil.com", "\\evil.com.d/x.txt", "/\\evil.com", "hash#tag.txt"]
+    KEYS = ["\\evil.com", "\\evil.com.d/x.txt", "/\\evil.com", "hash#tag.txt", "_upload/x.txt", "_media"]
 
     def setUp(self):
         super().setUp()
@@ -122,6 +129,21 @@ class InTheListing(Base):
         self.assertIn("/hash%23tag.txt", hrefs)
         for href in hrefs:
             self.assertEqual(urlsplit(browser_resolve(href)).netloc, "files.example", href)
+        self.assertFalse([h for h in hrefs if h.startswith(("/_upload", "/_media"))], hrefs)
+        dirs, files, _, _ = L.listing("files", "")
+        self.assertEqual([d["href"] for d in dirs if d["name"] == "_upload"], [None])
+        self.assertEqual([f["href"] for f in files if f["name"] == "_media"], [None])
+
+    def test_the_viewer_goes_back_to_the_root_from_a_route_named_folder(self):
+        from unittest.mock import Mock
+        head = L.s3.head_object
+        L.s3.head_object = Mock(return_value={"ContentType": "image/jpeg", "ContentLength": 1})
+        try:
+            r = self.get("/_files/view?uri=%2F_upload%2Fx.jpg", user="admin")
+        finally:
+            L.s3.head_object = head
+        self.assertEqual(r.status_code, 200, r.data[:200])
+        self.assertIn('<a href="/" aria-label=Back>', r.get_data(as_text=True))
 
 
 class UnlinkedInThePage(Base):
