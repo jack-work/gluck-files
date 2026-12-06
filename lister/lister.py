@@ -261,18 +261,28 @@ def parent_of(prefix):
     return path_href("".join(p + "/" for p in parts[:-1]))
 
 
+PAGE_KEYS = 1000
+PAGE_SLACK = 10
+
+
+def pages_for(rows):
+    return rows // PAGE_KEYS + PAGE_SLACK
+
+
 def listing(bucket, prefix, max_keys=None):
     dirs, files, truncated, token, seen = [], [], False, None, set()
+    pages = pages_for(max_keys or MAX_KEYS)
     try:
         client, where, inner = PLACES.at(bucket, prefix)
     except Unplaced:
         return dirs, files, truncated, 0
     outer = PLACES.outer(bucket, prefix)
     while True:
-        kw = {"Bucket": where, "Prefix": inner, "Delimiter": "/", "MaxKeys": 1000}
+        kw = {"Bucket": where, "Prefix": inner, "Delimiter": "/", "MaxKeys": PAGE_KEYS}
         if token:
             kw["ContinuationToken"] = token
         page = client.list_objects_v2(**kw)
+        pages -= 1
 
         for cp in page.get("CommonPrefixes", []):
             name = cp["Prefix"][len(inner):].rstrip("/")
@@ -302,7 +312,7 @@ def listing(bucket, prefix, max_keys=None):
         if not page.get("IsTruncated"):
             break
         nxt = page.get("NextContinuationToken")
-        if not nxt or nxt in seen:
+        if not nxt or nxt in seen or not pages:
             truncated = True
             break
         seen.add(nxt)
@@ -384,9 +394,11 @@ NODAY = "0000-00-00"
 def thumbs_for(client, where, inner):
     """name -> etag for the small copies that exist beside this folder's files."""
     found, token, seen = {}, None, set()
+    pages = pages_for(GRID_MAX)
     base = ".thumbs/" + inner
     while True:
-        kw = {"Bucket": where, "Prefix": base, "Delimiter": "/", "MaxKeys": 1000}
+        pages -= 1
+        kw = {"Bucket": where, "Prefix": base, "Delimiter": "/", "MaxKeys": PAGE_KEYS}
         if token:
             kw["ContinuationToken"] = token
         try:
@@ -400,7 +412,7 @@ def thumbs_for(client, where, inner):
         if not page.get("IsTruncated"):
             return found
         nxt = page.get("NextContinuationToken")
-        if not nxt or nxt in seen:
+        if not nxt or nxt in seen or not pages:
             return found
         seen.add(nxt)
         token = nxt

@@ -83,6 +83,38 @@ def tokenless(**_):
             "CommonPrefixes": [], "IsTruncated": True}
 
 
+def endless(**kw):
+    endless.calls += 1
+    return {"Contents": [], "CommonPrefixes": [], "IsTruncated": True,
+            "NextContinuationToken": f"c0de{endless.calls:08x}"}
+
+
+class EndlessTokens(Base):
+    """A Garage that hands out a fresh token with no rows on every page must not
+    hold a lister thread forever."""
+
+    def tearDown(self):
+        L.s3.list_objects_v2 = fake_list
+        super().tearDown()
+
+    def test_the_listing_stops_at_its_page_cap_as_truncated(self):
+        endless.calls = 0
+        L.s3.list_objects_v2 = endless
+        self.assertEqual(L.listing("files", "c0ffee/", 2000), ([], [], True, 0))
+        self.assertEqual(endless.calls, L.pages_for(2000))
+
+    def test_the_thumbs_scan_stops_at_its_page_cap(self):
+        endless.calls = 0
+        L.s3.list_objects_v2 = endless
+        self.assertEqual(L.thumbs_for(L.s3, "files", "c0ffee/"), {})
+        self.assertEqual(endless.calls, L.pages_for(L.GRID_MAX))
+
+    def test_the_cap_leaves_room_for_a_full_grid(self):
+        L.s3.list_objects_v2 = paged([f"c0ffee/{i:05d}.txt" for i in range(L.GRID_MAX)], page=990)
+        dirs, files, truncated, shown = L.listing("files", "c0ffee/", L.GRID_MAX)
+        self.assertEqual((len(files), truncated), (L.GRID_MAX, False))
+
+
 class BrokenPaging(Base):
     def tearDown(self):
         L.s3.list_objects_v2 = fake_list
