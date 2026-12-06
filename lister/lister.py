@@ -28,6 +28,7 @@ import socket
 import sys
 import threading
 import time
+import unicodedata
 from collections import OrderedDict
 from datetime import datetime, timezone
 from urllib.parse import quote, unquote
@@ -65,20 +66,36 @@ MEDIA_PLAYER_EXTENSIONS = (".mp3", ".m4a", ".m4b", ".aac", ".wav", ".oga", ".ogg
 with open(TEMPLATE, encoding="utf-8") as fh:
     PAGE = fh.read()
 
-INVISIBLE = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u2028\u2029"
-                       "\u202a-\u202e\u2066-\u2069\ufeff]")
+HIDDEN_CATEGORIES = frozenset(("Cc", "Cf", "Zl", "Zp"))
+BLANK_LETTERS = frozenset("\u034f\u115f\u1160\u3164\uffa0")
+EMOJI_JOINER = "\u200d"
+
+
+def is_hidden(ch):
+    if ch == EMOJI_JOINER:
+        return False
+    return ch in BLANK_LETTERS or unicodedata.category(ch) in HIDDEN_CATEGORIES
+
+
+def may_hide(text):
+    return not text.isprintable() or not BLANK_LETTERS.isdisjoint(text)
 
 
 def visible_name(text):
-    return INVISIBLE.sub(lambda m: f"<U+{ord(m.group()):04X}>", text)
+    if not may_hide(text):
+        return text
+    return "".join(f"<U+{ord(ch):04X}>" if is_hidden(ch) else ch for ch in text)
 
 
 def marked_name(text):
+    if not may_hide(text):
+        return escape(text)
     out, at = [], 0
-    for m in INVISIBLE.finditer(text):
-        out.append(escape(text[at:m.start()]))
-        out.append(Markup(f'<span class="esc">&lt;U+{ord(m.group()):04X}&gt;</span>'))
-        at = m.end()
+    for i, ch in enumerate(text):
+        if is_hidden(ch):
+            out.append(escape(text[at:i]))
+            out.append(Markup(f'<span class="esc">&lt;U+{ord(ch):04X}&gt;</span>'))
+            at = i + 1
     out.append(escape(text[at:]))
     return Markup("").join(out)
 

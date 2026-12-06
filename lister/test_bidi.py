@@ -2,10 +2,10 @@
 """A name cannot hide what it is behind bidi format or other invisible characters.
 
 'invoice<U+202E>gpj.exe' displays as 'invoiceexe.jpg' if the override is
-rendered. Every bidi format character in a shown name (U+202A to 202E, 2066 to
-2069, 200E, 200F, 061C), C0 and C1 control, U+200B, U+2028, U+2029 and U+FEFF
-becomes a visible escape, marked so it differs from a name that spells the
-same text; the href keeps the real key.
+rendered. Every character of Unicode category Cc, Cf, Zl or Zp in a shown name
+except the emoji joiner U+200D, and the blank letters U+034F, U+115F, U+1160,
+U+3164 and U+FFA0, becomes a visible escape, marked so it differs from a name
+that spells the same text; the href keeps the real key.
 The listing is rendered through the BUILT template (LISTER_TEMPLATE_BUILT), or
 the source template when run by hand.
 """
@@ -22,7 +22,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TEMPLATE = os.environ.get("LISTER_TEMPLATE_BUILT") or os.path.join(HERE, "template.html.in")
 
 CONTROLS = "\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069\u200e\u200f\u061c"
-INVISIBLE = CONTROLS + "\x00\x09\x1b\x7f\x85\x9f\u200b\u2028\u2029\ufeff"
+INVISIBLE = CONTROLS + ("\x00\x09\x1b\x7f\x85\x9f\u200b\u2028\u2029\ufeff"
+                         "\u00ad\u034f\u115f\u1160\u180e\u200c\u2060\u2061\u2062\u2063\u2064"
+                         "\u206a\u206f\u3164\uffa0\ufff9\ufffa\ufffb\U000e0001\U000e0041\U000e007f")
 SPOOF = "c0ffee/invoice\u202egpj.exe"
 FOLDER = "c0ffee/RLO-\u202eabc/x.txt"
 
@@ -31,13 +33,19 @@ class VisibleName(unittest.TestCase):
     def test_every_invisible_character_is_escaped(self):
         for ch in INVISIBLE:
             self.assertEqual(L.visible_name("a" + ch + "b"), f"a<U+{ord(ch):04X}>b")
+            self.assertEqual(str(L.marked_name("a" + ch + "b")),
+                             f'a<span class="esc">&lt;U+{ord(ch):04X}&gt;</span>b')
+
+    def test_hangul_fillers_cannot_pad_a_name_invisibly(self):
+        self.assertEqual(L.visible_name("a.pdf\u3164\u3164.exe"), "a.pdf<U+3164><U+3164>.exe")
 
     def test_the_spoofed_extension_shows(self):
         self.assertEqual(L.visible_name("invoice\u202egpj.exe"), "invoice<U+202E>gpj.exe")
 
     def test_ordinary_right_to_left_text_is_left_alone(self):
         for name in ("\u05e9\u05dc\u05d5\u05dd.txt", "\u0645\u0631\u062d\u0628\u0627.pdf", "plain.txt",
-                     "family\u200d.jpg"):
+                     "family\U0001f468\u200d\U0001f469.jpg", "heart\u2764\ufe0f.png", "caf\u00e9 \u00e0.txt",
+                     "\uac00\ub098.jpg", "no\u00a0break.txt"):
             self.assertEqual(L.visible_name(name), name)
 
     def test_an_escape_is_marked_and_a_lookalike_name_is_not(self):
