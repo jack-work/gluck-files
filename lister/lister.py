@@ -100,9 +100,20 @@ def marked_name(text):
     return Markup("").join(out)
 
 
+EXTENSION_MAX = 12
+
+
+def fitted_name(text):
+    dot = text.rfind(".")
+    if dot < 1 or len(text) - dot > EXTENSION_MAX:
+        return Markup("<bdi>") + marked_name(text) + Markup("</bdi>")
+    return Markup("<bdi>") + marked_name(text[:dot]) + Markup("</bdi><bdi class=x>") + marked_name(text[dot:]) + Markup("</bdi>")
+
+
 app = Flask(__name__)
 app.jinja_env.filters["visible_name"] = visible_name
 app.jinja_env.filters["marked_name"] = marked_name
+app.jinja_env.filters["fitted_name"] = fitted_name
 PAGE_TEMPLATE = app.jinja_env.from_string(PAGE)
 log = logging.getLogger("gluck-files")
 
@@ -660,7 +671,8 @@ VIEWER_PAGE = (
     ".top{display:flex;align-items:center;gap:10px;padding:8px 10px}"
     ".top a{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--i);text-decoration:none}"
     ".top .dl{margin-left:auto;border:3px solid var(--g);color:var(--g)}"
-    "h1{flex:1;min-width:0;margin:0;font-size:18px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+    "h1{flex:1;min-width:0;margin:0;font-size:18px;font-weight:400;display:flex;overflow:hidden;white-space:nowrap}"
+    "h1 bdi{min-width:0;overflow:hidden;text-overflow:ellipsis}h1 .x{flex:none}"
     ".stage{position:relative;display:grid;place-items:center;min-height:60vh}"
     ".stage img,.stage video{max-width:100%;max-height:78vh;display:block}"
     ".stage audio{width:min(92%,520px)}"
@@ -726,7 +738,7 @@ def media_viewer():
                 next_href = link(names[i + 1]) if i + 1 < len(names) else None
         except (ClientError, Unplaced):
             pass
-    return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), name=marked_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),
+    return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), name=fitted_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),
                                   folder=path_href(here) or "/", prev_href=prev_href, next_href=next_href,
                                   heic=key.lower().endswith((".heic", ".heif")),
                                   size=human(meta.get("ContentLength", 0)), when=when(meta.get("LastModified"))), {"Vary": "Cookie"}

@@ -48,6 +48,15 @@ class VisibleName(unittest.TestCase):
                      "\uac00\ub098.jpg", "no\u00a0break.txt"):
             self.assertEqual(L.visible_name(name), name)
 
+    def test_a_cut_name_keeps_its_extension_apart(self):
+        self.assertEqual(str(L.fitted_name("holiday " * 20 + ".exe")),
+                         "<bdi>" + "holiday " * 20 + "</bdi><bdi class=x>.exe</bdi>")
+        self.assertEqual(str(L.fitted_name("a.pdf\u3164.e<x")),
+                         '<bdi>a.pdf<span class="esc">&lt;U+3164&gt;</span></bdi>'
+                         "<bdi class=x>.e&lt;x</bdi>")
+        for name in ("README", ".hidden", "a.extension-too-long"):
+            self.assertEqual(str(L.fitted_name(name)), "<bdi>" + name + "</bdi>")
+
     def test_an_escape_is_marked_and_a_lookalike_name_is_not(self):
         self.assertEqual(str(L.marked_name("a\u202eb<i>")),
                          'a<span class="esc">&lt;U+202E&gt;</span>b&lt;i&gt;')
@@ -78,7 +87,8 @@ class InTheListing(Base):
 
     def test_a_listing_shows_the_escape_and_links_the_real_key(self):
         body = self.page("/c0ffee/")
-        self.assertIn('invoice<span class="esc">&lt;U+202E&gt;</span>gpj.exe', body)
+        self.assertIn('<span class="nm"><bdi>invoice<span class="esc">&lt;U+202E&gt;</span>gpj'
+                      "</bdi><bdi class=x>.exe</bdi></span>", body)
         self.assertIn('RLO-<span class="esc">&lt;U+202E&gt;</span>abc', body)
         self.assertIn("invoice%E2%80%AEgpj.exe", body)
         self.assertIn("/c0ffee/RLO-%E2%80%AEabc/", body)
@@ -111,7 +121,8 @@ class InTheViewer(Base):
         body = r.get_data(as_text=True)
         self.assertFalse(re.search(f"[{INVISIBLE}]", body))
         self.assertIn("<title>invoice&lt;U+202E&gt;gpj.jpg</title>", body)
-        self.assertIn('<h1>invoice<span class="esc">&lt;U+202E&gt;</span>gpj.jpg</h1>', body)
+        self.assertIn('<h1><bdi>invoice<span class="esc">&lt;U+202E&gt;</span>gpj</bdi>'
+                      "<bdi class=x>.jpg</bdi></h1>", body)
         self.assertIn('alt="invoice&lt;U+202E&gt;gpj.jpg"', body)
         self.assertIn('src="/c0ffee/invoice%E2%80%AEgpj.jpg"', body)
 

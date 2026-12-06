@@ -54,7 +54,9 @@
   .p-other { padding: 10px 14px 0; display: grid; gap: 6px; }
   .p-row { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center; min-height: 56px; padding: 6px 10px; border: 2px solid var(--z-line); background: var(--z-ground-2); color: var(--z-ink); text-decoration: none; }
   .p-row .ic { color: var(--gold-bright); --px: 3px; }
-  .p-row .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-row .nm { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .p-row .nm bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .p-row .nm .x { flex: none; }
   .p-row .sz { font: 17px/1 var(--fontpack-mono); color: var(--z-muted); }
   .p-empty { padding: 34px 18px; text-align: center; color: var(--z-muted); }
   .p-empty h2 { margin: 0 0 6px; font: 400 32px/1.1 var(--fontpack-display); color: var(--z-ink); }
@@ -154,7 +156,7 @@
 
   {% if other %}
   <div class="p-other">
-    {% for f in other %}<a class="p-row"{% if f.viewer or f.href %} href="{{ f.viewer or f.href }}"{% endif %}><svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-pdf"/></svg><span class="nm">{{ f.name|marked_name }}</span><span class="sz">{{ f.size }}</span></a>{% endfor %}
+    {% for f in other %}<a class="p-row"{% if f.viewer or f.href %} href="{{ f.viewer or f.href }}"{% endif %}><svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-pdf"/></svg><span class="nm">{{ f.name|fitted_name }}</span><span class="sz">{{ f.size }}</span></a>{% endfor %}
   </div>
   {% endif %}
 
