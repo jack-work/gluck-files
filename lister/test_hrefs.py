@@ -158,6 +158,14 @@ class UnlinkedInThePage(Base):
         self.assertEqual(sorted((f["name"], f["href"]) for f in files),
                          [("fine.txt", "/c0ffee/fine.txt"), ("notes.", None)])
 
+    def test_a_typed_folder_the_listing_cannot_link_is_404_not_500(self):
+        L.ACL.grant("user:c0ffee", "users/c0ffee/", "list", "t")
+        for path, user in (("/c0ffee/dir./", "admin"), ("/c0ffee/trail%20/", "admin"),
+                           ("/c0ffee/dir.", "admin"), ("/users/c0ffee/Misc./", "c0ffee"),
+                           ("/users/c0ffee/Misc./?select=1", "c0ffee")):
+            self.assertEqual(self.get(path, user=user).status_code, 404, path)
+        self.assertEqual(self.get("/c0ffee/", user="admin").status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

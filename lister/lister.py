@@ -892,7 +892,7 @@ def serve(path):
     if is_dir and key and not key.endswith("/"):
         key += "/"
 
-    if not is_dir:
+    if not is_dir or path_href(key) is None:
         abort(404)
     return render(bucket, key, user, groups), {"Vary": "Cookie", "Cache-Control": "no-cache"}
 
