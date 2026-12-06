@@ -377,6 +377,11 @@ def viewer_href(uri):
     return "/_files/view?uri=" + quote(uri, safe="")
 
 
+def viewer_link(key):
+    href = path_href(key)
+    return href and viewer_href(href)
+
+
 def granted_subtrees(user, groups, prefix):
     """When a caller cannot list `prefix` but holds grants beneath it, show just
     those. It reveals only paths already granted to them, and it stops a
@@ -733,9 +738,8 @@ def media_viewer():
             me = key[len(here):]
             if me in names:
                 i = names.index(me)
-                link = lambda n: path_href(here + n) and viewer_href(path_href(here + n))
-                prev_href = link(names[i - 1]) if i > 0 else None
-                next_href = link(names[i + 1]) if i + 1 < len(names) else None
+                prev_href = viewer_link(here + names[i - 1]) if i > 0 else None
+                next_href = viewer_link(here + names[i + 1]) if i + 1 < len(names) else None
         except (ClientError, Unplaced):
             pass
     return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), name=fitted_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),

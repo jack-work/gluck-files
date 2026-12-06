@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-from test_gateway import Base,L
+from test_gateway import OBJECTS,Base,L
 import unittest
 from unittest.mock import Mock
 
@@ -65,5 +65,21 @@ class Viewer(Base):
     def test_newline_in_name_is_rejected(self):
         self.grant_dad()
         self.assertEqual(self.get('/_files/view?uri=%2Fdad%2F%250Aevil.mp3').status_code,403)
+
+    def test_neighbours_link_through_the_viewer(self):
+        self.grant_dad()
+        keys=['dad/c0ffee-a.jpg','dad/c0ffee-b.jpg','dad/c0ffee-c.jpg']
+        original=L.s3.head_object
+        L.s3.head_object=Mock(return_value={'ContentType':'image/jpeg'})
+        for k in keys:OBJECTS[k]=1
+        try:
+            body=self.get('/_files/view?uri=%2Fdad%2Fc0ffee-b.jpg').get_data(as_text=True)
+            self.assertIn("<a class='arrow l' href=\"/_files/view?uri=%2Fdad%2Fc0ffee-c.jpg\"",body)
+            self.assertIn("<a class='arrow r' href=\"/_files/view?uri=%2Fdad%2Fc0ffee-a.jpg\"",body)
+            body=self.get('/_files/view?uri=%2Fdad%2Fc0ffee-a.jpg').get_data(as_text=True)
+            self.assertNotIn("arrow r",body)
+        finally:
+            L.s3.head_object=original
+            for k in keys:OBJECTS.pop(k,None)
 
 if __name__=='__main__':unittest.main(verbosity=2)
