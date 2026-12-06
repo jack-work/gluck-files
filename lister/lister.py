@@ -219,11 +219,17 @@ def when(dt):
     return "" if dt is None else dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M")
 
 
+def path_href(key):
+    href = quote(key, safe="/")
+    lead = len(href) - len(href.lstrip("/"))
+    return "/" + "%2F" * lead + href[lead:]
+
+
 def crumbs_for(prefix):
     out, walked = [], ""
     for part in [p for p in prefix.split("/") if p]:
         walked += part + "/"
-        out.append({"name": part, "href": "/" + walked})
+        out.append({"name": part, "href": path_href(walked), "path": walked})
     return out
 
 
@@ -231,7 +237,7 @@ def parent_of(prefix):
     if not prefix:
         return None
     parts = [p for p in prefix.split("/") if p]
-    return "/" + "".join(p + "/" for p in parts[:-1])
+    return path_href("".join(p + "/" for p in parts[:-1]))
 
 
 def listing(bucket, prefix, max_keys=None):
@@ -250,7 +256,7 @@ def listing(bucket, prefix, max_keys=None):
         for cp in page.get("CommonPrefixes", []):
             name = cp["Prefix"][len(inner):].rstrip("/")
             if name:
-                dirs.append({"name": name, "href": "/" + outer + cp["Prefix"]})
+                dirs.append({"name": name, "href": path_href(outer + cp["Prefix"])})
 
         for obj in page.get("Contents", []):
             key = outer + obj["Key"]
@@ -259,7 +265,7 @@ def listing(bucket, prefix, max_keys=None):
             files.append(
                 {
                     "name": key[len(prefix):],
-                    "href": "/" + key,
+                    "href": path_href(key),
                     "viewer": viewer_href(quote("/" + key, safe="/")) if plays_in_viewer(key) else None,
                     "size": human(obj.get("Size", 0)),
                     "bytes": obj.get("Size", 0),
@@ -373,10 +379,10 @@ def thumbs_for(client, where, inner):
             return found
 
 
-def provino(files, prefix, select, picks, thumbs, home, limit, after, query):
+def provino(files, prefix, select, picks, thumbs, limit, after, query):
     """Sort a folder date-descending then by name, cut one page after the cursor,
     and group it into dated runs. All state lives in the query, so it is links."""
-    here = "/" + prefix
+    here = path_href(prefix)
     files = [f for f in files if not f["name"].startswith(".")]
     for f in files:
         f["kind"] = kind_of(f["name"])
@@ -388,7 +394,7 @@ def provino(files, prefix, select, picks, thumbs, home, limit, after, query):
         tag = thumbs.get(f["name"])
         f["thumb"] = bool(tag) and f["kind"] in ("image", "video")
         if f["thumb"]:
-            f["thumb_url"] = "/_thumb/" + home + prefix[len(home):] + quote(f["name"], safe="/") + "?v=" + quote(tag, safe="")
+            f["thumb_url"] = "/_thumb" + path_href(prefix + f["name"]) + "?v=" + quote(tag, safe="")
             f["thumb_w"] = f["thumb_h"] = THUMB_EDGE
     ordered = sorted(files, key=lambda f: f["name"], reverse=True)
     ordered = sorted(ordered, key=lambda f: f["day"] == NODAY)
@@ -426,7 +432,7 @@ def render(bucket, prefix, user, groups):
         subs = granted_subtrees(user, groups, prefix)
         if not subs:
             abort(404)
-        dirs = [{"name": s.rstrip("/"), "href": "/" + prefix + s} for s in subs]
+        dirs = [{"name": s.rstrip("/"), "href": path_href(prefix + s)} for s in subs]
         files, truncated, shown = [], False, len(dirs)
 
     home = "users/" + user + "/"
@@ -454,7 +460,7 @@ def render(bucket, prefix, user, groups):
             thumbs = {}
     dirs = [d for d in dirs if not d["name"].startswith(".")]
     days, other, shown_media, total_files, next_href, continued = provino(
-        files, prefix, select, picks, thumbs, shelf, limit, after, query)
+        files, prefix, select, picks, thumbs, limit, after, query)
     nmedia = sum(1 for f in files if kind_of(f["name"]) in ("image", "video") and not f["name"].startswith("."))
     if continued:
         dirs = []
@@ -471,14 +477,14 @@ def render(bucket, prefix, user, groups):
     crumbs = crumbs_for(prefix)
     heading = name[-1] if name else bucket
     if mine:
-        crumbs = [{"name": "Your files", "href": "/" + home}] + [c for c in crumbs if len(c["href"]) > len(home) + 1]
+        crumbs = [{"name": "Your files", "href": path_href(home)}] + [c for c in crumbs if len(c["path"]) > len(home)]
         heading = "Your files" if home_rel == "" else name[-1]
 
     save_href = day_href = None
     if mine and (nmedia or dirs):
         save_href = "/_save/?" + urlencode({"root": home_rel})
         day_href = lambda month: "/_save/?" + urlencode({"root": home_rel, "month": month})
-    here = "/" + prefix
+    here = path_href(prefix)
     reachable = buckets_for(user, groups)
     nav_default = default_bucket(reachable)
     pick_href = None
@@ -659,7 +665,7 @@ def media_viewer():
         except (ClientError, Unplaced):
             pass
     return render_template_string(VIEWER_PAGE, title=key.rsplit("/", 1)[-1], uri=uri, kind=kind, scheme=reader_scheme(),
-                                  folder="/" + here, prev_href=prev_href, next_href=next_href,
+                                  folder=path_href(here), prev_href=prev_href, next_href=next_href,
                                   heic=key.lower().endswith((".heic", ".heif")),
                                   size=human(meta.get("ContentLength", 0)), when=when(meta.get("LastModified"))), {"Vary": "Cookie"}
 

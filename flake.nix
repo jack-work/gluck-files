@@ -891,6 +891,7 @@
           media-authz = suite "media-authz" "test_media_authz.py";
           viewer = suite "viewer" "test_viewer.py";
           bucket-for = suite "bucket-for" "test_lister.py";
+          hrefs = suite "hrefs" "test_hrefs.py";
           thumbs = suite "thumbs" "test_thumbs.py";
           thumb-hook = suite "thumb-hook" "test_thumb_hook.py";
           thumb-route = suite "thumb-route" "test_thumb_route.py";
