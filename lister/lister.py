@@ -250,7 +250,7 @@ def parent_of(prefix):
 
 
 def listing(bucket, prefix, max_keys=None):
-    dirs, files, truncated, token = [], [], False, None
+    dirs, files, truncated, token, seen = [], [], False, None, set()
     try:
         client, where, inner = PLACES.at(bucket, prefix)
     except Unplaced:
@@ -290,9 +290,10 @@ def listing(bucket, prefix, max_keys=None):
         if not page.get("IsTruncated"):
             break
         nxt = page.get("NextContinuationToken")
-        if not nxt or nxt == token:
-            truncated = bool(nxt)
+        if not nxt or nxt in seen:
+            truncated = True
             break
+        seen.add(nxt)
         token = nxt
 
     dirs.sort(key=lambda d: d["name"].lower())
@@ -370,7 +371,7 @@ NODAY = "0000-00-00"
 
 def thumbs_for(client, where, inner):
     """name -> etag for the small copies that exist beside this folder's files."""
-    found, token = {}, None
+    found, token, seen = {}, None, set()
     base = ".thumbs/" + inner
     while True:
         kw = {"Bucket": where, "Prefix": base, "Delimiter": "/", "MaxKeys": 1000}
@@ -387,8 +388,9 @@ def thumbs_for(client, where, inner):
         if not page.get("IsTruncated"):
             return found
         nxt = page.get("NextContinuationToken")
-        if not nxt or nxt == token:
+        if not nxt or nxt in seen:
             return found
+        seen.add(nxt)
         token = nxt
 
 

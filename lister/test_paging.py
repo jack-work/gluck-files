@@ -72,5 +72,39 @@ class StuckToken(Base):
         self.assertEqual(stuck.calls, 2)
 
 
+def cycling(**kw):
+    cycling.calls += 1
+    nxt = {None: "7e1a", "7e1a": "c0de", "c0de": "7e1a"}[kw.get("ContinuationToken")]
+    return {"Contents": [], "CommonPrefixes": [], "IsTruncated": True, "NextContinuationToken": nxt}
+
+
+def tokenless(**_):
+    return {"Contents": [{"Key": "c0ffee/a.txt", "Size": 1, "LastModified": WHEN}],
+            "CommonPrefixes": [], "IsTruncated": True}
+
+
+class BrokenPaging(Base):
+    def tearDown(self):
+        L.s3.list_objects_v2 = fake_list
+        super().tearDown()
+
+    def test_a_token_cycle_ends_the_listing_as_truncated(self):
+        cycling.calls = 0
+        L.s3.list_objects_v2 = cycling
+        self.assertEqual(L.listing("files", "c0ffee/"), ([], [], True, 0))
+        self.assertEqual(cycling.calls, 3)
+
+    def test_more_without_a_token_is_truncated(self):
+        L.s3.list_objects_v2 = tokenless
+        dirs, files, truncated, shown = L.listing("files", "c0ffee/")
+        self.assertEqual((len(files), truncated), (1, True))
+
+    def test_the_thumbs_scan_ends_on_a_cycle(self):
+        cycling.calls = 0
+        L.s3.list_objects_v2 = cycling
+        self.assertEqual(L.thumbs_for(L.s3, "files", "c0ffee/"), {})
+        self.assertEqual(cycling.calls, 3)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
