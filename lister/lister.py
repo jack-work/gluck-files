@@ -36,7 +36,7 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from flask import Flask, Response, abort, render_template_string, request
-from markupsafe import escape
+from markupsafe import Markup, escape
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from acl import Acl, BadPath, canonical_object_uri, media_request, normalise
@@ -65,15 +65,27 @@ MEDIA_PLAYER_EXTENSIONS = (".mp3", ".m4a", ".m4b", ".aac", ".wav", ".oga", ".ogg
 with open(TEMPLATE, encoding="utf-8") as fh:
     PAGE = fh.read()
 
-BIDI_CONTROLS = re.compile("[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+INVISIBLE = re.compile("[\x00-\x1f\x7f-\x9f\u061c\u200b\u200e\u200f\u2028\u2029"
+                       "\u202a-\u202e\u2066-\u2069\ufeff]")
 
 
 def visible_name(text):
-    return BIDI_CONTROLS.sub(lambda m: f"<U+{ord(m.group()):04X}>", text)
+    return INVISIBLE.sub(lambda m: f"<U+{ord(m.group()):04X}>", text)
+
+
+def marked_name(text):
+    out, at = [], 0
+    for m in INVISIBLE.finditer(text):
+        out.append(escape(text[at:m.start()]))
+        out.append(Markup(f'<span class="esc">&lt;U+{ord(m.group()):04X}&gt;</span>'))
+        at = m.end()
+    out.append(escape(text[at:]))
+    return Markup("").join(out)
 
 
 app = Flask(__name__)
 app.jinja_env.filters["visible_name"] = visible_name
+app.jinja_env.filters["marked_name"] = marked_name
 PAGE_TEMPLATE = app.jinja_env.from_string(PAGE)
 log = logging.getLogger("gluck-files")
 
@@ -622,10 +634,11 @@ VIEWER_PAGE = (
     "background:rgba(10,5,6,.7);color:var(--i);text-decoration:none;font-size:30px}"
     ".arrow.l{left:0}.arrow.r{right:0}"
     ".meta{padding:10px 14px 24px;color:var(--m)}"
+    ".esc{font-size:.8em;outline:1px dotted currentColor;unicode-bidi:isolate}"
     ".note{margin:10px 14px;padding:10px 12px;border:2px solid var(--g);font:17px/1.4 Georgia,serif;color:var(--i)}"
     "</style>"
     "<title>{{ title }}</title>"
-    "<div class=top><a href=\"{{ folder }}\" aria-label=Back>&#8249; Back</a><h1>{{ title }}</h1>"
+    "<div class=top><a href=\"{{ folder }}\" aria-label=Back>&#8249; Back</a><h1>{{ name }}</h1>"
     "<a class=dl href=\"{{ uri }}?download=1\" download>Download</a></div>"
     "<div class=stage>"
     "{% if kind == 'audio' %}<audio controls preload=metadata src=\"{{ uri }}\"></audio>"
@@ -679,7 +692,7 @@ def media_viewer():
                 next_href = link(names[i + 1]) if i + 1 < len(names) else None
         except (ClientError, Unplaced):
             pass
-    return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),
+    return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), name=marked_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),
                                   folder=path_href(here), prev_href=prev_href, next_href=next_href,
                                   heic=key.lower().endswith((".heic", ".heif")),
                                   size=human(meta.get("ContentLength", 0)), when=when(meta.get("LastModified"))), {"Vary": "Cookie"}
