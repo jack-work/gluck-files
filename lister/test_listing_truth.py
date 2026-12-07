@@ -173,6 +173,16 @@ class Truth(Base):
         self.assertIn('<span class="vh">, not picked</span>', self.tile(body, "20250101_100000.jpg"))
         self.assertFalse('class="vh"' in self.page("/users/pilar/camera/", user="pilar").split("</style>")[-1])
 
+    def test_a_missing_or_refused_viewer_link_answers_a_page_with_a_way_out(self):
+        for uri, status, title in (("/c0ffee/photos/gone-c0de.jpg", 404, "Not found"),
+                                   ("relative", 403, "Not shared with you")):
+            r = self.get("/_files/view?uri=" + quote(uri, safe=""), user="admin")
+            body = r.get_data(as_text=True)
+            self.assertEqual(r.status_code, status)
+            self.assertIn(f"<title>{title}</title>", body)
+            self.assertIn("<meta name=viewport", body)
+            self.assertIn('<a href="/">Your files</a>', body)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

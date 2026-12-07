@@ -999,21 +999,37 @@ def unauthorised(_):
     return Response("unauthenticated\n", status=401, mimetype="text/plain")
 
 
-def storage_unavailable(code):
+def plain_page(status, title, text, link, headers=None):
     return Response(
         "<!doctype html><html lang=en><meta charset=utf-8>"
         "<meta name=viewport content='width=device-width, initial-scale=1'>"
         "<meta name=color-scheme content='dark light'>"
         "<style>body{margin:0;padding:24px 16px;background:Canvas;color:CanvasText;"
         "font:19px/1.4 ui-monospace,Menlo,Consolas,monospace}h1{font-size:28px;font-weight:400}"
-        "a{color:inherit}</style>"
-        "<title>Storage unavailable</title><h1>Storage unavailable</h1>"
-        f"<p>The file store did not answer ({code}). Try again in a few seconds.</p>"
-        "<p><a href=\"\">Reload</a></p>",
-        status=502,
+        "a{color:inherit;display:inline-block;padding:10px 0}</style>"
+        f"<title>{title}</title><h1>{title}</h1><p>{text}</p><p>{link}</p>",
+        status=status,
         mimetype="text/html",
-        headers={"Retry-After": "5", "Cache-Control": "no-store"},
+        headers={"Cache-Control": "no-store", **(headers or {})},
     )
+
+
+def storage_unavailable(code):
+    return plain_page(502, "Storage unavailable",
+                      f"The file store did not answer ({code}). Try again in a few seconds.",
+                      "<a href=\"\">Reload</a>", {"Retry-After": "5"})
+
+
+@app.errorhandler(403)
+def not_allowed(_):
+    return plain_page(403, "Not shared with you", "This file is not shared with you, or the link is broken.",
+                      "<a href=\"/\">Your files</a>")
+
+
+@app.errorhandler(404)
+def not_found(_):
+    return plain_page(404, "Not found", "Nothing is stored here. It may have moved or been deleted.",
+                      "<a href=\"/\">Your files</a>")
 
 
 @app.errorhandler(ClientError)
