@@ -503,7 +503,6 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
     """Sort a folder date-descending then by name, cut one page after the cursor,
     and group it into dated runs. All state lives in the query, so it is links."""
     here = path_href(prefix)
-    files = [f for f in files if not f["name"].startswith(".")]
     for f in files:
         f["kind"] = kind_of(f["name"])
         f["day"] = day_of(f["name"], None)
@@ -580,9 +579,10 @@ def render(bucket, prefix, user, groups):
         except (Unplaced, ClientError):
             thumbs = {}
     dirs = [d for d in dirs if not d["name"].startswith(".")]
+    files = [f for f in files if not f["name"].startswith(".")]
     days, other, shown_media, total_files, next_href, continued = provino(
         files, prefix, select, picks, thumbs, limit, after, query, previews=bool(shelf))
-    nmedia = sum(1 for f in files if kind_of(f["name"]) in ("image", "video") and not f["name"].startswith("."))
+    nmedia = sum(1 for f in files if kind_of(f["name"]) in ("image", "video"))
     if continued:
         dirs = []
     total = sum(f["bytes"] for f in files)

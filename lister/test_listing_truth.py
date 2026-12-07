@@ -77,6 +77,10 @@ class Truth(Base):
         self.assertIn('href="#ic-play"', self.tile(body, "20250104_100000.mp4"))
         self.assertFalse("@@" in body)
 
+    def test_the_tally_counts_the_files_the_page_shows(self):
+        body = self.page("/c0ffee/docs/")
+        self.assertEqual(re.search(r"<h1>.*?</h1><p>(.*?)</p>", body).group(1), "3 files \u00b7 3 B")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
