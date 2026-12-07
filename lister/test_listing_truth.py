@@ -7,7 +7,7 @@ and the viewer's arrows. Rendered through the BUILT template
 import os
 import re
 import unittest
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 
 from fakebucket import FakeBucket
 from test_gateway import Base, L
@@ -110,6 +110,24 @@ class Truth(Base):
         self.assertEqual(more(body), "Show next 1||3 to 4 of 5||Newest")
         nxt = re.search(r'<div class="p-more"><a class="p-btn" href="([^"]+)"', body).group(1).replace("&amp;", "&")
         self.assertEqual(more(self.page(nxt)), "5 to 5 of 5||Newest")
+
+    def arrows(self, key):
+        r = self.get("/_files/view?uri=" + quote("/" + key, safe=""), user="admin")
+        self.assertEqual(r.status_code, 200)
+        body = r.get_data(as_text=True)
+        return {side: unquote(name) for side, name in re.findall(r"class='arrow (\w)' href=\"[^\"]*%2F([^\"%]+)\"", body)}
+
+    def test_the_viewer_steps_through_the_grid_in_its_order(self):
+        body = self.page("/c0ffee/photos/")
+        grid = re.findall(r'uri=%2Fc0ffee%2Fphotos%2F([^"]+)"', body)
+        self.assertEqual(grid[-2:], ["IMG_0002.JPG", "IMG_0001.JPG"])
+        for i, name in enumerate(grid):
+            want = {}
+            if i:
+                want["l"] = grid[i - 1]
+            if i + 1 < len(grid):
+                want["r"] = grid[i + 1]
+            self.assertEqual(self.arrows("c0ffee/photos/" + name), want, name)
 
 
 if __name__ == "__main__":

@@ -781,9 +781,8 @@ def media_viewer():
     if kind in ("image", "video") and ACL.allows(user, caller_groups(), here, "list"):
         try:
             _dirs, siblings, _t, _n = listing(bucket, here)
-            names = [f["name"] for f in sorted(
-                (f for f in siblings if kind_of(f["name"]) in ("image", "video")),
-                key=lambda f: (day_of(f["name"], f.get("dt")), f["name"].lower()), reverse=True)]
+            names = sorted((f["name"] for f in siblings
+                            if kind_of(f["name"]) in ("image", "video") and not f["name"].startswith(".")), key=grid_key)
             me = key[len(here):]
             if me in names:
                 i = names.index(me)
