@@ -147,6 +147,14 @@ class Truth(Base):
         self.assertIn('id="t-' + name + '"', second)
         self.assertEqual(len(grid), 200)
 
+    def test_an_empty_name_outside_a_home_does_not_offer_uploads(self):
+        body = self.page("/c0ffee/no-such-c0de/")
+        self.assertTrue("<h2>Nothing here</h2><p>No files are stored under this name.</p>" in body)
+        self.assertFalse("you upload" in body)
+        L.ACL.grant("user:pilar", "users/pilar/", "write", "t")
+        body = self.page("/users/pilar/empty-c0de/", user="pilar")
+        self.assertTrue("<h2>Nothing here yet</h2>" in body and "Upload photos" in body)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
