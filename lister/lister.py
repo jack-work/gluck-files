@@ -540,6 +540,7 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
     for f in page:
         if not runs or runs[-1]["day"] != f["day"]:
             runs.append({"day": f["day"], "label": day_label(f["day"]), "month": f["day"][:7], "files": [],
+                         "month_name": MONTH_NAMES[int(f["day"][5:7]) - 1] if f["day"] != NODAY else None,
                          "cont": bool(cur and not runs and f["name"] and day_of(cur, None) == (f["day"] if f["day"] != NODAY else UNDATED))})
         runs[-1]["files"].append(f)
     nxt = None

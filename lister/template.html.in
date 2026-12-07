@@ -140,7 +140,7 @@
   {% endif %}
 
   {% for day in days %}
-  <div class="p-day"><span>{{ day.label }}{% if day.cont %} (continued){% endif %}</span><span class="n">{{ day.files|length }}</span>{% if day_href and not select %}<a class="save" href="{{ day_href(day.month) }}"><svg class="ic" style="--w:9;--h:9;--px:2px" viewBox="0 0 9 9" aria-hidden="true"><use href="#ic-down"/></svg> Save day</a>{% endif %}</div>
+  <div class="p-day"><span>{{ day.label }}{% if day.cont %} (continued){% endif %}</span><span class="n">{{ day.files|length }}</span>{% if day_href and not select and day.month_name %}<a class="save" href="{{ day_href(day.month) }}"><svg class="ic" style="--w:9;--h:9;--px:2px" viewBox="0 0 9 9" aria-hidden="true"><use href="#ic-down"/></svg> Save {{ day.month_name }}</a>{% endif %}</div>
   <div class="p-grid">
     {% for f in day.files %}
     <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}" id="{{ f.id }}"><a{% if (f.toggle if select else (f.viewer or f.href)) %} href="{{ f.toggle if select else (f.viewer or f.href) }}"{% endif %}>

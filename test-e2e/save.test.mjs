@@ -163,7 +163,7 @@ await test("provino listing: date-headed tiles, no script allowed, links to the 
   await ctx.close();
 });
 
-await test("Save day opens the save page with that month expanded and a way back", async () => {
+await test("Save <month> on a day heading opens the save page with that month expanded and a way back", async () => {
   const { ctx, page } = await open({ share: true });
   await page.goto(LIST);
   const href = await page.getAttribute(".p-day .save >> nth=1", "href");

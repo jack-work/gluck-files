@@ -155,6 +155,14 @@ class Truth(Base):
         body = self.page("/users/pilar/empty-c0de/", user="pilar")
         self.assertTrue("<h2>Nothing here yet</h2>" in body and "Upload photos" in body)
 
+    def test_a_day_heading_names_the_month_its_save_link_saves(self):
+        body = self.page("/users/pilar/camera/", user="pilar")
+        saves = re.findall(r'<a class="save" href="([^"]+)">.*?</svg> ([^<]+)</a>', body)
+        self.assertTrue(saves)
+        for href, label in saves:
+            self.assertTrue(href.endswith("month=2025-01"), href)
+            self.assertEqual(label, "Save Jan")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
