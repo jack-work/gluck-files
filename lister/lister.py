@@ -499,9 +499,16 @@ def thumbs_for(client, where, inner):
         token = nxt
 
 
+def grid_key(name):
+    day = day_of(name, None)
+    return (day == UNDATED, [-ord(c) for c in day], [-ord(c) for c in name])
+
+
 def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=False):
-    """Sort a folder date-descending then by name, cut one page after the cursor,
-    and group it into dated runs. All state lives in the query, so it is links."""
+    """Sort a folder's photos and videos by the date in the name, newest first,
+    then by name, cut one page after the cursor, and group it into dated runs.
+    Other files follow the folders, by name. All state lives in the query, so it
+    is links."""
     here = path_href(prefix)
     for f in files:
         f["kind"] = kind_of(f["name"])
@@ -516,15 +523,12 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
         if f["thumb"]:
             f["thumb_url"] = "/_thumb" + path_href(prefix + f["name"]) + "?v=" + quote(tag, safe="")
             f["thumb_w"] = f["thumb_h"] = THUMB_EDGE
-    ordered = sorted(files, key=lambda f: f["name"], reverse=True)
-    ordered = sorted(ordered, key=lambda f: f["day"] == NODAY)
-    media = [f for f in ordered if f["kind"] in ("image", "video")]
-    other = [f for f in ordered if f["kind"] not in ("image", "video")]
+    media = sorted((f for f in files if f["kind"] in ("image", "video")), key=lambda f: grid_key(f["name"]))
+    other = sorted((f for f in files if f["kind"] not in ("image", "video")), key=lambda f: f["name"].lower())
     total = len(media) + len(other)
     cur = after or None
     if cur:
-        sk = lambda n: (day_of(n, None) == UNDATED, [-ord(c) for c in n])
-        media = [f for f in media if sk(f["name"]) > sk(cur)]
+        media = [f for f in media if grid_key(f["name"]) > grid_key(cur)]
     page, rest = media[:limit], media[limit:]
     runs = []
     for f in page:

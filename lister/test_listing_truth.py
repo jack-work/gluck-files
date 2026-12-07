@@ -27,7 +27,9 @@ def tree():
         objs["c0ffee/photos/" + n] = b"j"
     objs[".thumbs/users/pilar/camera/20250103_100000.jpg.jpg"] = b"t"
     objs[".thumbs/users/pilar/camera/20250102_100000.jpg.jpg"] = b""
-    for n in ("bravo.pdf", "alpha.pdf", "charlie.txt", ".dotfile", ".other"):
+    for n in ("Screenshot_20250105-101010.jpg", "20250102_090000.jpg", "IMG-20250102-WA0001.jpg", "20250104_100000.jpg"):
+        objs["c0ffee/mixed/" + n] = b"j"
+    for n in ("bravo.pdf", "Alpha.pdf", "charlie.txt", ".dotfile", ".other"):
         objs["c0ffee/docs/" + n] = b"d"
     return objs
 
@@ -80,6 +82,19 @@ class Truth(Base):
     def test_the_tally_counts_the_files_the_page_shows(self):
         body = self.page("/c0ffee/docs/")
         self.assertEqual(re.search(r"<h1>.*?</h1><p>(.*?)</p>", body).group(1), "3 files \u00b7 3 B")
+
+    def test_photos_run_newest_day_first_whatever_the_name_pattern(self):
+        body = self.page("/c0ffee/mixed/")
+        days = re.findall(r'<div class="p-day"><span>([^<]*)</span>', body)
+        self.assertEqual(days, ["Sun 5 Jan 2025", "Sat 4 Jan 2025", "Thu 2 Jan 2025"])
+        names = re.findall(r'uri=%2Fc0ffee%2Fmixed%2F([^"]+)"', body)
+        self.assertEqual(names, ["Screenshot_20250105-101010.jpg", "20250104_100000.jpg",
+                                 "IMG-20250102-WA0001.jpg", "20250102_090000.jpg"])
+
+    def test_other_files_run_by_name_like_the_folders(self):
+        body = self.page("/c0ffee/docs/")
+        rows = [re.sub("<[^>]+>", "", m) for m in re.findall(r'<span class="nm">(.*?)</span><span class="sz">', body)]
+        self.assertEqual(rows, ["Alpha.pdf", "bravo.pdf", "charlie.txt"])
 
 
 if __name__ == "__main__":
