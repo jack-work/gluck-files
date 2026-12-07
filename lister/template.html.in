@@ -151,7 +151,7 @@
       {% else %}<span class="glyph">{% if f.kind == 'video' %}<svg class="ic" style="--w:7;--h:9;--px:4px" viewBox="0 0 7 9" aria-hidden="true"><use href="#ic-play"/></svg>{% endif %}<span>{{ f.name|marked_name }}</span>{% if f.wait %}<span class="wait">preview on its way</span>{% endif %}</span>{% endif %}
       {% if f.heic %}<span class="heic">HEIC</span>{% endif %}
       {% if select %}<span class="vh">{{ ", picked" if f.picked else ", not picked" }}</span>{% endif %}
-      <span class="mark"><svg class="ic" style="--w:9;--h:7;--px:2px" viewBox="0 0 9 7" aria-hidden="true"><use href="#ic-check"/></svg></span>
+      {% if f.picked %}<span class="mark"><svg class="ic" style="--w:9;--h:7;--px:2px" viewBox="0 0 9 7" aria-hidden="true"><use href="#ic-check"/></svg></span>{% endif %}
     </a></div>
     {% endfor %}
   </div>
