@@ -525,10 +525,11 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
             f["thumb_w"] = f["thumb_h"] = THUMB_EDGE
     media = sorted((f for f in files if f["kind"] in ("image", "video")), key=lambda f: grid_key(f["name"]))
     other = sorted((f for f in files if f["kind"] not in ("image", "video")), key=lambda f: f["name"].lower())
-    total = len(media) + len(other)
+    total = len(media)
     cur = after or None
     if cur:
         media = [f for f in media if grid_key(f["name"]) > grid_key(cur)]
+    start = total - len(media)
     page, rest = media[:limit], media[limit:]
     runs = []
     for f in page:
@@ -544,7 +545,7 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
         for f in media:
             keep = [n for n in sorted(picks) if n != f["name"]] if f["picked"] else sorted(picks | {f["name"]})
             f["toggle"] = here + "?" + urlencode(query + ([("after", after)] if after else []) + [("select", "1")] + [("pick", n) for n in keep[:PICK_CAP]])
-    return runs, (other if not cur else []), len(page), total, nxt, bool(cur)
+    return runs, (other if not cur else []), start, len(page), total, nxt, min(limit, len(rest)), bool(cur)
 
 
 def render(bucket, prefix, user, groups):
@@ -584,9 +585,8 @@ def render(bucket, prefix, user, groups):
             thumbs = {}
     dirs = [d for d in dirs if not d["name"].startswith(".")]
     files = [f for f in files if not f["name"].startswith(".")]
-    days, other, shown_media, total_files, next_href, continued = provino(
+    days, other, start_media, shown_media, nmedia, next_href, next_n, continued = provino(
         files, prefix, select, picks, thumbs, limit, after, query, previews=bool(shelf))
-    nmedia = sum(1 for f in files if kind_of(f["name"]) in ("image", "video"))
     if continued:
         dirs = []
     total = sum(f["bytes"] for f in files)
@@ -643,9 +643,10 @@ def render(bucket, prefix, user, groups):
         clear_href=here + "?select=1",
         pick_cap=PICK_CAP,
         next_href=next_href,
-        next_n=limit,
+        next_n=next_n,
+        start_n=start_media,
         shown_n=shown_media,
-        total_n=total_files,
+        media_n=nmedia,
         first_href=here,
         continued=continued,
         nav_default=nav_default,

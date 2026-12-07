@@ -29,6 +29,9 @@ def tree():
     objs[".thumbs/users/pilar/camera/20250102_100000.jpg.jpg"] = b""
     for n in ("Screenshot_20250105-101010.jpg", "20250102_090000.jpg", "IMG-20250102-WA0001.jpg", "20250104_100000.jpg"):
         objs["c0ffee/mixed/" + n] = b"j"
+    for d in range(1, 6):
+        objs[f"c0ffee/paged/2025010{d}_100000.jpg"] = b"j"
+    objs["c0ffee/paged/notes.txt"] = b"n"
     for n in ("bravo.pdf", "Alpha.pdf", "charlie.txt", ".dotfile", ".other"):
         objs["c0ffee/docs/" + n] = b"d"
     return objs
@@ -95,6 +98,18 @@ class Truth(Base):
         body = self.page("/c0ffee/docs/")
         rows = [re.sub("<[^>]+>", "", m) for m in re.findall(r'<span class="nm">(.*?)</span><span class="sz">', body)]
         self.assertEqual(rows, ["Alpha.pdf", "bravo.pdf", "charlie.txt"])
+
+    def test_paging_says_which_photos_are_shown(self):
+        def more(body):
+            m = re.search(r'<div class="p-more">(.*?)</div>', body)
+            return re.sub(r"<[^>]+>", "|", m.group(1)).strip("|") if m else None
+        body = self.page("/c0ffee/paged/?limit=2")
+        self.assertEqual(more(body), "Show next 2||1 to 2 of 5")
+        nxt = re.search(r'<div class="p-more"><a class="p-btn" href="([^"]+)"', body).group(1).replace("&amp;", "&")
+        body = self.page(nxt)
+        self.assertEqual(more(body), "Show next 1||3 to 4 of 5||Newest")
+        nxt = re.search(r'<div class="p-more"><a class="p-btn" href="([^"]+)"', body).group(1).replace("&amp;", "&")
+        self.assertEqual(more(self.page(nxt)), "5 to 5 of 5||Newest")
 
 
 if __name__ == "__main__":

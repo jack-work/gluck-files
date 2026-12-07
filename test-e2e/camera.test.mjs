@@ -93,7 +93,7 @@ await test("paging walks all 2000 once, newest first, dated before undated, head
 await test("the first page says N of total, and the limit is capped at 500", async () => {
   const { ctx, page } = await open();
   await page.goto(DIR);
-  assert.match(await page.textContent(".p-more span"), /200 shown of 2000/);
+  assert.match(await page.textContent(".p-more span"), /^1 to 200 of 2000$/);
   assert.match(await page.textContent(".p-more a.p-btn"), /Show next 200/);
   await page.goto(DIR + "&limit=500");
   assert.equal(await page.$$eval(".p-tile", (e) => e.length), 500);
