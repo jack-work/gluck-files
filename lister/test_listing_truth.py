@@ -22,6 +22,7 @@ def tree():
     for n in ("20250103_100000.jpg", "20250102_100000.jpg", "20250101_100000.jpg"):
         objs["c0ffee/photos/" + n] = b"j"
         objs["users/pilar/camera/" + n] = b"j"
+    objs["users/pilar/camera/20250104_100000.mp4"] = b"v"
     for n in ("IMG_0002.JPG", "IMG_0001.JPG"):
         objs["c0ffee/photos/" + n] = b"j"
     objs[".thumbs/users/pilar/camera/20250103_100000.jpg.jpg"] = b"t"
@@ -58,7 +59,7 @@ class Truth(Base):
     def tile(self, body, name):
         m = re.search(r'<div class="p-tile[^"]*"><a[^>]*>((?:(?!</a>).)*' + re.escape(name) + r"(?:(?!</a>).)*)</a>", body, re.S)
         self.assertIsNotNone(m, name)
-        return m.group(1)
+        return m.group(0)
 
     def test_no_preview_is_promised_where_none_is_made(self):
         body = self.page("/c0ffee/photos/")
@@ -69,6 +70,12 @@ class Truth(Base):
         self.assertIn("<img", self.tile(body, "20250103_100000.jpg"))
         self.assertFalse(WAIT in self.tile(body, "20250102_100000.jpg"))
         self.assertIn(WAIT, self.tile(body, "20250101_100000.jpg"))
+
+    def test_marks_are_drawn_not_left_as_placeholders(self):
+        body = self.page("/users/pilar/camera/?select=1&pick=20250103_100000.jpg", user="pilar")
+        self.assertIn("picked", self.tile(body, "20250103_100000.jpg"))
+        self.assertIn('href="#ic-play"', self.tile(body, "20250104_100000.mp4"))
+        self.assertFalse("@@" in body)
 
 
 if __name__ == "__main__":

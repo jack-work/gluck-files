@@ -146,9 +146,9 @@
     <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}"><a{% if (f.toggle if select else (f.viewer or f.href)) %} href="{{ f.toggle if select else (f.viewer or f.href) }}"{% endif %}>
       {% if f.thumb %}<img loading="lazy" decoding="async" width="{{ f.thumb_w }}" height="{{ f.thumb_h }}" src="{{ f.thumb_url }}" alt="{{ f.name|visible_name }}">
       {% if f.kind == 'video' %}<span class="playglyph" aria-hidden="true"></span>{% endif %}
-      {% else %}<span class="glyph">{% if f.kind == 'video' %}@@PLAY@@{% endif %}<span>{{ f.name|marked_name }}</span>{% if f.wait %}<span class="wait">preview on its way</span>{% endif %}</span>{% endif %}
+      {% else %}<span class="glyph">{% if f.kind == 'video' %}<svg class="ic" style="--w:7;--h:9;--px:4px" viewBox="0 0 7 9" aria-hidden="true"><use href="#ic-play"/></svg>{% endif %}<span>{{ f.name|marked_name }}</span>{% if f.wait %}<span class="wait">preview on its way</span>{% endif %}</span>{% endif %}
       {% if f.heic %}<span class="heic">HEIC</span>{% endif %}
-      <span class="mark">@@CHECK@@</span>
+      <span class="mark"><svg class="ic" style="--w:9;--h:7;--px:2px" viewBox="0 0 9 7" aria-hidden="true"><use href="#ic-check"/></svg></span>
     </a></div>
     {% endfor %}
   </div>
