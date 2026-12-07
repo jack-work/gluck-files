@@ -66,15 +66,58 @@ MEDIA_PLAYER_EXTENSIONS = (".mp3", ".m4a", ".m4b", ".aac", ".wav", ".oga", ".ogg
 with open(TEMPLATE, encoding="utf-8") as fh:
     PAGE = fh.read()
 
-HIDDEN_CATEGORIES = frozenset(("Cc", "Cf", "Zl", "Zp"))
+HIDDEN_CATEGORIES = frozenset(("Cc", "Cf", "Co", "Cn", "Zl", "Zp"))
 BLANK_LETTERS = frozenset("\u034f\u115f\u1160\u3164\uffa0")
 EMOJI_JOINER = "\u200d"
+NON_JOINER = "\u200c"
+FLAG_BASE = "\U0001f3f4"
+TAG_CANCEL = "\U000e007f"
 
 
 def is_hidden(ch):
     if ch == EMOJI_JOINER:
         return False
     return ch in BLANK_LETTERS or unicodedata.category(ch) in HIDDEN_CATEGORIES
+
+
+def is_tag_character(ch):
+    return "\U000e0020" <= ch <= "\U000e007e"
+
+
+def joins_script_letters(text, i):
+    if i == 0 or i + 1 == len(text):
+        return False
+    for side in (text[i - 1], text[i + 1]):
+        if unicodedata.category(side)[0] not in "LM":
+            return False
+        if unicodedata.name(side, "").startswith("LATIN"):
+            return False
+    return True
+
+
+def tag_sequence_end(text, i):
+    if text[i] != FLAG_BASE:
+        return i
+    j = i + 1
+    while j < len(text) and is_tag_character(text[j]):
+        j += 1
+    if j > i + 1 and j < len(text) and text[j] == TAG_CANCEL:
+        return j + 1
+    return i
+
+
+def hidden_positions(text):
+    hidden, i = [], 0
+    while i < len(text):
+        end = tag_sequence_end(text, i)
+        if end > i:
+            i = end
+            continue
+        ch = text[i]
+        if is_hidden(ch) and not (ch == NON_JOINER and joins_script_letters(text, i)):
+            hidden.append(i)
+        i += 1
+    return hidden
 
 
 def may_hide(text):
@@ -84,18 +127,18 @@ def may_hide(text):
 def visible_name(text):
     if not may_hide(text):
         return text
-    return "".join(f"<U+{ord(ch):04X}>" if is_hidden(ch) else ch for ch in text)
+    hidden = set(hidden_positions(text))
+    return "".join(f"<U+{ord(ch):04X}>" if i in hidden else ch for i, ch in enumerate(text))
 
 
 def marked_name(text):
     if not may_hide(text):
         return escape(text)
     out, at = [], 0
-    for i, ch in enumerate(text):
-        if is_hidden(ch):
-            out.append(escape(text[at:i]))
-            out.append(Markup(f'<span class="esc">&lt;U+{ord(ch):04X}&gt;</span>'))
-            at = i + 1
+    for i in hidden_positions(text):
+        out.append(escape(text[at:i]))
+        out.append(Markup(f'<span class="esc">&lt;U+{ord(text[i]):04X}&gt;</span>'))
+        at = i + 1
     out.append(escape(text[at:]))
     return Markup("").join(out)
 

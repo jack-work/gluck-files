@@ -2,8 +2,9 @@
 """A name cannot hide what it is behind bidi format or other invisible characters.
 
 'invoice<U+202E>gpj.exe' displays as 'invoiceexe.jpg' if the override is
-rendered. Every character of Unicode category Cc, Cf, Zl or Zp in a shown name
-except the emoji joiner U+200D, and the blank letters U+034F, U+115F, U+1160,
+rendered. Every character of Unicode category Cc, Cf, Co, Cn, Zl or Zp in a shown name
+except the emoji joiner U+200D, a U+200C between non-Latin letters,
+well-formed emoji tag sequences, and the blank letters U+034F, U+115F, U+1160,
 U+3164 and U+FFA0, becomes a visible escape, marked so it differs from a name
 that spells the same text; the href keeps the real key.
 The listing is rendered through the BUILT template (LISTER_TEMPLATE_BUILT), or
@@ -35,6 +36,33 @@ class VisibleName(unittest.TestCase):
             self.assertEqual(L.visible_name("a" + ch + "b"), f"a<U+{ord(ch):04X}>b")
             self.assertEqual(str(L.marked_name("a" + ch + "b")),
                              f'a<span class="esc">&lt;U+{ord(ch):04X}&gt;</span>b')
+
+    def test_private_use_and_unassigned_are_escaped(self):
+        for ch in "\ue000\U000f0000\u0378":
+            self.assertEqual(L.visible_name("a" + ch + "b"), f"a<U+{ord(ch):04X}>b")
+
+    def test_a_zero_width_non_joiner_inside_a_word_shows_as_the_word(self):
+        for name in ("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645.txt", "\u0d15\u0d4d\u200c\u0d37.jpg"):
+            self.assertEqual(L.visible_name(name), name)
+            self.assertEqual(str(L.marked_name(name)), name)
+
+    def test_a_lone_non_joiner_escapes(self):
+        for name in ("a\u200cb", "\u200cab", "ab\u200c", "\u0645\u200c ", "\u0645\u200ca", "\u0645\u200c\u200c\u0645"):
+            self.assertIn("<U+200C>", L.visible_name(name))
+
+    def test_subdivision_flags_render_as_flags(self):
+        scotland = "\U0001f3f4" + "".join(chr(0xe0000 + ord(c)) for c in "gbsct") + "\U000e007f"
+        wales = "\U0001f3f4" + "".join(chr(0xe0000 + ord(c)) for c in "gbwls") + "\U000e007f"
+        for flag in (scotland, wales):
+            self.assertEqual(L.visible_name("x" + flag + ".png"), "x" + flag + ".png")
+            self.assertEqual(str(L.marked_name(flag)), flag)
+
+    def test_stray_tag_characters_escape(self):
+        tags = "".join(chr(0xe0000 + ord(c)) for c in "gbsct")
+        for name in (tags, "\U0001f3f4" + tags, "\U0001f642" + tags + "\U000e007f", "\U000e007f",
+                     "\U0001f3f4\U000e007f"):
+            self.assertNotIn("\U000e0067", L.visible_name(name))
+            self.assertIn("<U+E00", L.visible_name(name))
 
     def test_hangul_fillers_cannot_pad_a_name_invisibly(self):
         self.assertEqual(L.visible_name("a.pdf\u3164\u3164.exe"), "a.pdf<U+3164><U+3164>.exe")
