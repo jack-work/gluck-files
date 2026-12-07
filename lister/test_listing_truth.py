@@ -131,8 +131,8 @@ class Truth(Base):
                 want["r"] = grid[i + 1]
             self.assertEqual(self.arrows("c0ffee/photos/" + name), want, name)
 
-    def back(self, key):
-        body = self.get("/_files/view?uri=" + quote("/" + key, safe=""), user="admin").get_data(as_text=True)
+    def back(self, key, extra=""):
+        body = self.get("/_files/view?uri=" + quote("/" + key, safe="") + extra, user="admin").get_data(as_text=True)
         return re.search(r'<a href="([^"]*)" aria-label=Back>', body).group(1).replace("&amp;", "&")
 
     def test_back_from_the_viewer_lands_on_the_page_and_tile_it_came_from(self):
@@ -146,6 +146,15 @@ class Truth(Base):
         self.assertEqual(href, nxt + "#t-" + name)
         self.assertIn('id="t-' + name + '"', second)
         self.assertEqual(len(grid), 200)
+
+    def test_back_keeps_a_page_size_the_reader_chose(self):
+        first = self.page("/c0ffee/many/?order=desc&limit=50")
+        self.assertIn("uri=%2Fc0ffee%2Fmany%2F", first)
+        self.assertTrue(all(h.endswith("&amp;limit=50") for h in re.findall(r'href="(/_files/view\?uri=%2Fc0ffee%2Fmany%2F[^"]+)"', first)))
+        nxt = re.search(r'<div class="p-more"><a class="p-btn" href="([^"]+)"', first).group(1).replace("&amp;", "&")
+        second = self.page(nxt)
+        name = re.findall(r'uri=%2Fc0ffee%2Fmany%2F([^"&]+)&amp;limit=50"', second)[10]
+        self.assertEqual(self.back("c0ffee/many/" + name, "&limit=50"), nxt + "#t-" + name)
 
     def test_an_empty_name_outside_a_home_does_not_offer_uploads(self):
         body = self.page("/c0ffee/no-such-c0de/")

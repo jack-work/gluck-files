@@ -468,6 +468,19 @@ def day_label(day):
 GRID_MAX = 20000
 PAGE_DEFAULT = 200
 PAGE_MAX = 500
+
+
+def page_limit():
+    try:
+        return max(1, min(PAGE_MAX, int(request.args.get("limit", PAGE_DEFAULT))))
+    except ValueError:
+        return PAGE_DEFAULT
+
+
+def with_limit(viewer, limit):
+    if not viewer or limit == PAGE_DEFAULT or not viewer.startswith("/_files/view?"):
+        return viewer
+    return viewer + "&" + urlencode([("limit", str(limit))])
 THUMB_EDGE = 320
 NODAY = "0000-00-00"
 
@@ -522,6 +535,7 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
         f["heic"] = f["name"].lower().endswith((".heic", ".heif"))
         f["picked"] = f["name"] in picks
         f["id"] = tile_id(f["name"])
+        f["viewer"] = with_limit(f.get("viewer"), limit)
         tag = thumbs.get(f["name"])
         f["thumb"] = bool(tag) and bool(f["href"]) and f["kind"] in ("image", "video")
         f["wait"] = previews and f["kind"] in ("image", "video") and f["name"] not in thumbs
@@ -574,10 +588,7 @@ def render(bucket, prefix, user, groups):
     select = mine and request.args.get("select") == "1"
     picks = set(request.args.getlist("pick")[:PICK_CAP]) if select else set()
 
-    try:
-        limit = max(1, min(PAGE_MAX, int(request.args.get("limit", PAGE_DEFAULT))))
-    except ValueError:
-        limit = PAGE_DEFAULT
+    limit = page_limit()
     after = request.args.get("after") or ""
     query = [("order", "desc")]
     if request.args.get("limit"):
@@ -793,11 +804,17 @@ def media_viewer():
             me = key[len(here):]
             if me in names:
                 i = names.index(me)
-                prev_href = viewer_link(here + names[i - 1]) if i > 0 else None
-                next_href = viewer_link(here + names[i + 1]) if i + 1 < len(names) else None
-                start = i - i % PAGE_DEFAULT
+                limit = page_limit()
+                prev_href = with_limit(viewer_link(here + names[i - 1]), limit) if i > 0 else None
+                next_href = with_limit(viewer_link(here + names[i + 1]), limit) if i + 1 < len(names) else None
+                start = i - i % limit
+                back = [("order", "desc")] if start or limit != PAGE_DEFAULT else []
+                if limit != PAGE_DEFAULT:
+                    back.append(("limit", str(limit)))
                 if start:
-                    folder += "?" + urlencode([("order", "desc"), ("after", names[start - 1])])
+                    back.append(("after", names[start - 1]))
+                if back:
+                    folder += "?" + urlencode(back)
                 folder += "#" + tile_id(me)
         except (ClientError, Unplaced):
             pass
