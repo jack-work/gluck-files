@@ -39,7 +39,7 @@
   .p-day { flex-wrap: wrap; }
   .p-day .save { white-space: nowrap; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 2px solid var(--gold-bright); color: var(--gold-bright); text-decoration: none; font-size: 19px; }
   .p-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px 3px 0; }
-  .p-tile { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--tile); color: #f0dfc8; }
+  .p-tile { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--tile); color: #f0dfc8; scroll-margin-top: 64px; }
   .p-tile > a { position: absolute; inset: 0; display: block; color: inherit; text-decoration: none; }
   .p-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; font: 16px/1.2 var(--fontpack-mono); color: #a5887b; word-break: break-all; padding: 4px; }
   .p-tile .glyph { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 6px; padding: 6px; text-align: center; font: 16px/1.15 var(--fontpack-mono); color: var(--z-ink); word-break: break-all; }
@@ -143,7 +143,7 @@
   <div class="p-day"><span>{{ day.label }}{% if day.cont %} (continued){% endif %}</span><span class="n">{{ day.files|length }}</span>{% if day_href and not select %}<a class="save" href="{{ day_href(day.month) }}"><svg class="ic" style="--w:9;--h:9;--px:2px" viewBox="0 0 9 9" aria-hidden="true"><use href="#ic-down"/></svg> Save day</a>{% endif %}</div>
   <div class="p-grid">
     {% for f in day.files %}
-    <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}"><a{% if (f.toggle if select else (f.viewer or f.href)) %} href="{{ f.toggle if select else (f.viewer or f.href) }}"{% endif %}>
+    <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}" id="{{ f.id }}"><a{% if (f.toggle if select else (f.viewer or f.href)) %} href="{{ f.toggle if select else (f.viewer or f.href) }}"{% endif %}>
       {% if f.thumb %}<img loading="lazy" decoding="async" width="{{ f.thumb_w }}" height="{{ f.thumb_h }}" src="{{ f.thumb_url }}" alt="{{ f.name|visible_name }}">
       {% if f.kind == 'video' %}<span class="playglyph" aria-hidden="true"></span>{% endif %}
       {% else %}<span class="glyph">{% if f.kind == 'video' %}<svg class="ic" style="--w:7;--h:9;--px:4px" viewBox="0 0 7 9" aria-hidden="true"><use href="#ic-play"/></svg>{% endif %}<span>{{ f.name|marked_name }}</span>{% if f.wait %}<span class="wait">preview on its way</span>{% endif %}</span>{% endif %}

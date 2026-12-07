@@ -32,6 +32,8 @@ def tree():
     for d in range(1, 6):
         objs[f"c0ffee/paged/2025010{d}_100000.jpg"] = b"j"
     objs["c0ffee/paged/notes.txt"] = b"n"
+    for i in range(205):
+        objs[f"c0ffee/many/2024{i // 28 + 1:02d}{i % 28 + 1:02d}_120000.jpg"] = b"j"
     for n in ("bravo.pdf", "Alpha.pdf", "charlie.txt", ".dotfile", ".other"):
         objs["c0ffee/docs/" + n] = b"d"
     return objs
@@ -62,7 +64,7 @@ class Truth(Base):
         return r.get_data(as_text=True)
 
     def tile(self, body, name):
-        m = re.search(r'<div class="p-tile[^"]*"><a[^>]*>((?:(?!</a>).)*' + re.escape(name) + r"(?:(?!</a>).)*)</a>", body, re.S)
+        m = re.search(r'<div class="p-tile[^"]*"[^>]*><a[^>]*>((?:(?!</a>).)*' + re.escape(name) + r"(?:(?!</a>).)*)</a>", body, re.S)
         self.assertIsNotNone(m, name)
         return m.group(0)
 
@@ -128,6 +130,22 @@ class Truth(Base):
             if i + 1 < len(grid):
                 want["r"] = grid[i + 1]
             self.assertEqual(self.arrows("c0ffee/photos/" + name), want, name)
+
+    def back(self, key):
+        body = self.get("/_files/view?uri=" + quote("/" + key, safe=""), user="admin").get_data(as_text=True)
+        return re.search(r'<a href="([^"]*)" aria-label=Back>', body).group(1).replace("&amp;", "&")
+
+    def test_back_from_the_viewer_lands_on_the_page_and_tile_it_came_from(self):
+        self.assertEqual(self.back("c0ffee/paged/20250103_100000.jpg"), "/c0ffee/paged/#t-20250103_100000.jpg")
+        first = self.page("/c0ffee/many/")
+        grid = re.findall(r'uri=%2Fc0ffee%2Fmany%2F([^"]+)"', first)
+        nxt = re.search(r'<div class="p-more"><a class="p-btn" href="([^"]+)"', first).group(1).replace("&amp;", "&")
+        second = self.page(nxt)
+        name = re.findall(r'uri=%2Fc0ffee%2Fmany%2F([^"]+)"', second)[2]
+        href = self.back("c0ffee/many/" + name)
+        self.assertEqual(href, nxt + "#t-" + name)
+        self.assertIn('id="t-' + name + '"', second)
+        self.assertEqual(len(grid), 200)
 
 
 if __name__ == "__main__":

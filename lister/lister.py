@@ -504,6 +504,10 @@ def grid_key(name):
     return (day == UNDATED, [-ord(c) for c in day], [-ord(c) for c in name])
 
 
+def tile_id(name):
+    return "t-" + quote(name, safe="")
+
+
 def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=False):
     """Sort a folder's photos and videos by the date in the name, newest first,
     then by name, cut one page after the cursor, and group it into dated runs.
@@ -517,6 +521,7 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
             f["day"] = NODAY
         f["heic"] = f["name"].lower().endswith((".heic", ".heif"))
         f["picked"] = f["name"] in picks
+        f["id"] = tile_id(f["name"])
         tag = thumbs.get(f["name"])
         f["thumb"] = bool(tag) and bool(f["href"]) and f["kind"] in ("image", "video")
         f["wait"] = previews and f["kind"] in ("image", "video") and f["name"] not in thumbs
@@ -778,6 +783,7 @@ def media_viewer():
         kind = "image"
     prev_href = next_href = None
     here = key.rsplit("/", 1)[0] + "/" if "/" in key else ""
+    folder = path_href(here) or "/"
     if kind in ("image", "video") and ACL.allows(user, caller_groups(), here, "list"):
         try:
             _dirs, siblings, _t, _n = listing(bucket, here)
@@ -788,10 +794,14 @@ def media_viewer():
                 i = names.index(me)
                 prev_href = viewer_link(here + names[i - 1]) if i > 0 else None
                 next_href = viewer_link(here + names[i + 1]) if i + 1 < len(names) else None
+                start = i - i % PAGE_DEFAULT
+                if start:
+                    folder += "?" + urlencode([("order", "desc"), ("after", names[start - 1])])
+                folder += "#" + tile_id(me)
         except (ClientError, Unplaced):
             pass
     return render_template_string(VIEWER_PAGE, title=visible_name(key.rsplit("/", 1)[-1]), name=fitted_name(key.rsplit("/", 1)[-1]), uri=uri, kind=kind, scheme=reader_scheme(),
-                                  folder=path_href(here) or "/", prev_href=prev_href, next_href=next_href,
+                                  folder=folder, prev_href=prev_href, next_href=next_href,
                                   heic=key.lower().endswith((".heic", ".heif")),
                                   size=human(meta.get("ContentLength", 0)), when=when(meta.get("LastModified"))), {"Vary": "Cookie"}
 
