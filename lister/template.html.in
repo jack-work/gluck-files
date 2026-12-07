@@ -49,6 +49,7 @@
   .p-tile .tag { position: absolute; left: 4px; bottom: 4px; padding: 0 4px; background: rgba(14,7,8,.86); font: 16px/1.1 var(--fontpack-mono); letter-spacing: .04em; color: #f0dfc8; }
   .p-tile .heic { position: absolute; right: 4px; top: 4px; padding: 0 4px; background: rgba(14,7,8,.86); color: var(--gold-bright); font: 15px/1.15 var(--fontpack-mono); letter-spacing: .06em; }
   .p-tile .mark { position: absolute; right: 6px; bottom: 6px; display: none; place-items: center; width: 30px; height: 30px; background: var(--gold-bright); color: #1a0d0f; }
+  .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .p-tile.picked { outline: 4px solid var(--gold-bright); outline-offset: -4px; }
   .p-tile.picked .mark { display: grid; }
   .p-tile.picked img { opacity: .7; }
@@ -149,6 +150,7 @@
       {% if f.kind == 'video' %}<span class="playglyph" aria-hidden="true"></span>{% endif %}
       {% else %}<span class="glyph">{% if f.kind == 'video' %}<svg class="ic" style="--w:7;--h:9;--px:4px" viewBox="0 0 7 9" aria-hidden="true"><use href="#ic-play"/></svg>{% endif %}<span>{{ f.name|marked_name }}</span>{% if f.wait %}<span class="wait">preview on its way</span>{% endif %}</span>{% endif %}
       {% if f.heic %}<span class="heic">HEIC</span>{% endif %}
+      {% if select %}<span class="vh">{{ ", picked" if f.picked else ", not picked" }}</span>{% endif %}
       <span class="mark"><svg class="ic" style="--w:9;--h:7;--px:2px" viewBox="0 0 9 7" aria-hidden="true"><use href="#ic-check"/></svg></span>
     </a></div>
     {% endfor %}

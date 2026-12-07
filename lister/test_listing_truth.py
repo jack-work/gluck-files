@@ -167,6 +167,12 @@ class Truth(Base):
         body = self.page("/c0ffee/photos/")
         self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", body)[:2], ["Fri 3 Jan 2025", "Thu 2 Jan 2025"])
 
+    def test_a_picked_tile_says_so_in_words(self):
+        body = self.page("/users/pilar/camera/?select=1&pick=20250103_100000.jpg", user="pilar")
+        self.assertIn('<span class="vh">, picked</span>', self.tile(body, "20250103_100000.jpg"))
+        self.assertIn('<span class="vh">, not picked</span>', self.tile(body, "20250101_100000.jpg"))
+        self.assertFalse('class="vh"' in self.page("/users/pilar/camera/", user="pilar").split("</style>")[-1])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
