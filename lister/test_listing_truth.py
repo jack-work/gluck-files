@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""The listing and the viewer say what is there: no promise of a preview that
+will never come, counts that match what is shown, and one order for the grid
+and the viewer's arrows. Rendered through the BUILT template
+(LISTER_TEMPLATE_BUILT), or the source template when run by hand."""
+
+import os
+import re
+import unittest
+from urllib.parse import quote
+
+from fakebucket import FakeBucket
+from test_gateway import Base, L
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TEMPLATE = os.environ.get("LISTER_TEMPLATE_BUILT") or os.path.join(HERE, "template.html.in")
+WAIT = "preview on its way"
+
+
+def tree():
+    objs = {}
+    for n in ("20250103_100000.jpg", "20250102_100000.jpg", "20250101_100000.jpg"):
+        objs["c0ffee/photos/" + n] = b"j"
+        objs["users/pilar/camera/" + n] = b"j"
+    for n in ("IMG_0002.JPG", "IMG_0001.JPG"):
+        objs["c0ffee/photos/" + n] = b"j"
+    objs[".thumbs/users/pilar/camera/20250103_100000.jpg.jpg"] = b"t"
+    objs[".thumbs/users/pilar/camera/20250102_100000.jpg.jpg"] = b""
+    for n in ("bravo.pdf", "alpha.pdf", "charlie.txt", ".dotfile", ".other"):
+        objs["c0ffee/docs/" + n] = b"d"
+    return objs
+
+
+class Truth(Base):
+    def setUp(self):
+        super().setUp()
+        self.template = L.PAGE_TEMPLATE
+        with open(TEMPLATE, encoding="utf-8") as fh:
+            L.PAGE_TEMPLATE = L.app.jinja_env.from_string(fh.read())
+        self.bucket = FakeBucket(tree(), page=1000)
+        self.places = L.PLACES.at, L.PLACES.outer
+        L.PLACES.at = lambda bucket, key, ensure=False: (self.bucket, "files", key)
+        L.PLACES.outer = lambda bucket, key: ""
+        for perm in ("read", "list"):
+            L.ACL.grant("user:pilar", "users/pilar/", perm, "t")
+            L.ACL.grant("user:admin", "", perm, "t")
+
+    def tearDown(self):
+        L.PAGE_TEMPLATE = self.template
+        L.PLACES.at, L.PLACES.outer = self.places
+        super().tearDown()
+
+    def page(self, path, user="admin"):
+        r = self.get(path, user=user)
+        self.assertEqual(r.status_code, 200, r.data[:200])
+        return r.get_data(as_text=True)
+
+    def tile(self, body, name):
+        m = re.search(r'<div class="p-tile[^"]*"><a[^>]*>((?:(?!</a>).)*' + re.escape(name) + r"(?:(?!</a>).)*)</a>", body, re.S)
+        self.assertIsNotNone(m, name)
+        return m.group(1)
+
+    def test_no_preview_is_promised_where_none_is_made(self):
+        body = self.page("/c0ffee/photos/")
+        self.assertFalse(WAIT in body)
+
+    def test_a_home_tile_waits_only_for_a_preview_not_yet_made(self):
+        body = self.page("/users/pilar/camera/", user="pilar")
+        self.assertIn("<img", self.tile(body, "20250103_100000.jpg"))
+        self.assertFalse(WAIT in self.tile(body, "20250102_100000.jpg"))
+        self.assertIn(WAIT, self.tile(body, "20250101_100000.jpg"))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

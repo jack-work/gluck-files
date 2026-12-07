@@ -877,7 +877,7 @@
             # pipefail is load-bearing: without it the pipeline reports tee's
             # exit status and a failing test builds green.
             set -o pipefail
-            cp ${./lister}/test_*.py .
+            cp ${./lister}/test_*.py ${./lister}/fakebucket.py .
             export PYTHONPATH=${listerSrcFor pkgs}
             export LISTER_ACL_DB=$PWD/acl-test.db
             ${py}/bin/python3 ${file} 2>&1 | tee $out
@@ -904,6 +904,7 @@
           bucket-api = suite "bucket-api" "test_bucket_api.py";
           bucket-menu = (suite "bucket-menu" "test_bucket_menu.py").overrideAttrs { LISTER_TEMPLATE_BUILT = listerTemplateFor pkgs; };
           scheme = (suite "scheme" "test_scheme.py").overrideAttrs { LISTER_TEMPLATE_BUILT = listerTemplateFor pkgs; };
+          listing-truth = (suite "listing-truth" "test_listing_truth.py").overrideAttrs { LISTER_TEMPLATE_BUILT = listerTemplateFor pkgs; };
 
           socket = pkgs.runCommand "gluck-files-socket" { } ''
             set -o pipefail

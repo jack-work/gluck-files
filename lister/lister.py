@@ -473,7 +473,7 @@ NODAY = "0000-00-00"
 
 
 def thumbs_for(client, where, inner):
-    """name -> etag for the small copies that exist beside this folder's files."""
+    """name -> etag for the small copies beside this folder's files, None where the thumbnailer gave up."""
     found, token, seen = {}, None, set()
     pages = pages_for(GRID_MAX)
     base = ".thumbs/" + inner
@@ -488,8 +488,8 @@ def thumbs_for(client, where, inner):
             return {}
         for o in page.get("Contents", []):
             n = o["Key"][len(base):]
-            if n.endswith(".jpg") and o.get("Size", 0) > 0:
-                found[n[:-4]] = (o.get("ETag") or "").strip('"')
+            if n.endswith(".jpg"):
+                found[n[:-4]] = (o.get("ETag") or "").strip('"') if o.get("Size", 0) > 0 else None
         if not page.get("IsTruncated"):
             return found
         nxt = page.get("NextContinuationToken")
@@ -499,7 +499,7 @@ def thumbs_for(client, where, inner):
         token = nxt
 
 
-def provino(files, prefix, select, picks, thumbs, limit, after, query):
+def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=False):
     """Sort a folder date-descending then by name, cut one page after the cursor,
     and group it into dated runs. All state lives in the query, so it is links."""
     here = path_href(prefix)
@@ -513,6 +513,7 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query):
         f["picked"] = f["name"] in picks
         tag = thumbs.get(f["name"])
         f["thumb"] = bool(tag) and bool(f["href"]) and f["kind"] in ("image", "video")
+        f["wait"] = previews and f["kind"] in ("image", "video") and f["name"] not in thumbs
         if f["thumb"]:
             f["thumb_url"] = "/_thumb" + path_href(prefix + f["name"]) + "?v=" + quote(tag, safe="")
             f["thumb_w"] = f["thumb_h"] = THUMB_EDGE
@@ -580,7 +581,7 @@ def render(bucket, prefix, user, groups):
             thumbs = {}
     dirs = [d for d in dirs if not d["name"].startswith(".")]
     days, other, shown_media, total_files, next_href, continued = provino(
-        files, prefix, select, picks, thumbs, limit, after, query)
+        files, prefix, select, picks, thumbs, limit, after, query, previews=bool(shelf))
     nmedia = sum(1 for f in files if kind_of(f["name"]) in ("image", "video") and not f["name"].startswith("."))
     if continued:
         dirs = []

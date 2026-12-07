@@ -146,7 +146,7 @@
     <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}"><a{% if (f.toggle if select else (f.viewer or f.href)) %} href="{{ f.toggle if select else (f.viewer or f.href) }}"{% endif %}>
       {% if f.thumb %}<img loading="lazy" decoding="async" width="{{ f.thumb_w }}" height="{{ f.thumb_h }}" src="{{ f.thumb_url }}" alt="{{ f.name|visible_name }}">
       {% if f.kind == 'video' %}<span class="playglyph" aria-hidden="true"></span>{% endif %}
-      {% else %}<span class="glyph">{% if f.kind == 'video' %}@@PLAY@@{% endif %}<span>{{ f.name|marked_name }}</span><span class="wait">preview on its way</span></span>{% endif %}
+      {% else %}<span class="glyph">{% if f.kind == 'video' %}@@PLAY@@{% endif %}<span>{{ f.name|marked_name }}</span>{% if f.wait %}<span class="wait">preview on its way</span>{% endif %}</span>{% endif %}
       {% if f.heic %}<span class="heic">HEIC</span>{% endif %}
       <span class="mark">@@CHECK@@</span>
     </a></div>
