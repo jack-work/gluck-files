@@ -152,7 +152,7 @@ await test("provino listing: date-headed tiles, no script allowed, links to the 
   assert.doesNotMatch(csp, /script-src/);
   assert.match(csp, /form-action 'none'/);
   assert.equal(await page.$$eval("script", (e) => e.length), 0);
-  const heads = await page.$$eval(".p-day span:first-child", (e) => e.map((x) => x.textContent));
+  const heads = await page.$$eval(".p-day h2", (e) => e.map((x) => x.textContent));
   assert.ok(heads.length >= 3 && heads.every((h) => /\d{4}$|^No date/.test(h)), heads.join("|"));
   assert.ok((await page.$$eval(".p-tile", (e) => e.length)) >= 50);
   assert.equal(await page.$$eval(".p-tile img[alt^='.']", (e) => e.length), 0, "hidden files are not shown");

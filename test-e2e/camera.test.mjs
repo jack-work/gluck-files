@@ -70,7 +70,7 @@ await test("paging walks all 2000 once, newest first, dated before undated, head
     pages++;
     const got = await page.$$eval(".p-tile a", (e) => e.map((a) => (a.querySelector("img") ? a.querySelector("img").alt : a.querySelector(".glyph span:not(.wait)").textContent)));
     names.push(...got);
-    conts += await page.$$eval(".p-day span:first-child", (e) => e.filter((x) => x.textContent.includes("(continued)")).length);
+    conts += await page.$$eval(".p-day h2", (e) => e.filter((x) => x.textContent.includes("(continued)")).length);
     const next = await page.$(".p-more a.p-btn:not(.ghost)");
     url = next ? await next.getAttribute("href") : null;
     if (pages > 20) throw new Error("does not end");

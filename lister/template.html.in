@@ -35,6 +35,7 @@
   .p-card .ic { color: var(--gold-bright); --px: 6px; }
   .p-card b { font: 400 22px/1.1 var(--fontpack-mono); letter-spacing: .05em; word-break: break-word; }
   .p-day { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 10px; padding: 12px 14px 6px; background: var(--z-ground); font: 22px/1 var(--fontpack-mono); letter-spacing: .06em; }
+  .p-day h2 { margin: 0; font: inherit; letter-spacing: inherit; }
   .p-day .n { font-size: 19px; color: var(--z-muted); }
   .p-day { flex-wrap: wrap; }
   .p-day .save { white-space: nowrap; margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 2px solid var(--gold-bright); color: var(--gold-bright); text-decoration: none; font-size: 19px; }
@@ -140,7 +141,7 @@
   {% endif %}
 
   {% for day in days %}
-  <div class="p-day"><span>{{ day.label }}{% if day.cont %} (continued){% endif %}</span><span class="n">{{ day.files|length }}</span>{% if day_href and not select and day.month_name %}<a class="save" href="{{ day_href(day.month) }}"><svg class="ic" style="--w:9;--h:9;--px:2px" viewBox="0 0 9 9" aria-hidden="true"><use href="#ic-down"/></svg> Save {{ day.month_name }}</a>{% endif %}</div>
+  <div class="p-day"><h2>{{ day.label }}{% if day.cont %} (continued){% endif %}</h2><span class="n">{{ day.files|length }}</span>{% if day_href and not select and day.month_name %}<a class="save" href="{{ day_href(day.month) }}"><svg class="ic" style="--w:9;--h:9;--px:2px" viewBox="0 0 9 9" aria-hidden="true"><use href="#ic-down"/></svg> Save {{ day.month_name }}</a>{% endif %}</div>
   <div class="p-grid">
     {% for f in day.files %}
     <div class="p-tile {{ f.kind }}{% if f.picked %} picked{% endif %}{% if not f.thumb %} bare{% endif %}" id="{{ f.id }}"><a{% if (f.toggle if select else (f.viewer or f.href)) %} href="{{ f.toggle if select else (f.viewer or f.href) }}"{% endif %}>

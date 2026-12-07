@@ -90,7 +90,7 @@ class Truth(Base):
 
     def test_photos_run_newest_day_first_whatever_the_name_pattern(self):
         body = self.page("/c0ffee/mixed/")
-        days = re.findall(r'<div class="p-day"><span>([^<]*)</span>', body)
+        days = re.findall(r'<div class="p-day"><h2>([^<]*)</h2>', body)
         self.assertEqual(days, ["Sun 5 Jan 2025", "Sat 4 Jan 2025", "Thu 2 Jan 2025"])
         names = re.findall(r'uri=%2Fc0ffee%2Fmixed%2F([^"]+)"', body)
         self.assertEqual(names, ["Screenshot_20250105-101010.jpg", "20250104_100000.jpg",
@@ -162,6 +162,10 @@ class Truth(Base):
         for href, label in saves:
             self.assertTrue(href.endswith("month=2025-01"), href)
             self.assertEqual(label, "Save Jan")
+
+    def test_day_headings_are_headings(self):
+        body = self.page("/c0ffee/photos/")
+        self.assertEqual(re.findall(r"<h2>([^<]*)</h2>", body)[:2], ["Fri 3 Jan 2025", "Thu 2 Jan 2025"])
 
 
 if __name__ == "__main__":
