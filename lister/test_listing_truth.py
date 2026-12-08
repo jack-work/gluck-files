@@ -192,6 +192,14 @@ class Truth(Base):
             self.assertIn("<meta name=viewport", body)
             self.assertIn('<a href="/">Your files</a>', body)
 
+    def test_the_page_ships_only_the_icons_it_draws(self):
+        with open(TEMPLATE, encoding="utf-8") as fh:
+            source = fh.read()
+        defined = set(re.findall(r'<symbol id="([^"]+)"', source))
+        drawn = set(re.findall(r'<use href="#([^"]+)"', source))
+        self.assertTrue(defined)
+        self.assertEqual(defined - drawn, set())
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
