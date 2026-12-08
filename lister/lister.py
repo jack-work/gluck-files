@@ -572,13 +572,13 @@ def render(bucket, prefix, user, groups):
     may_list = ACL.allows(user, groups, prefix, "list")
 
     if may_list:
-        dirs, files, truncated, shown = listing(bucket, prefix, GRID_MAX)
+        dirs, files, truncated, _ = listing(bucket, prefix, GRID_MAX)
     else:
         subs = granted_subtrees(user, groups, prefix)
         if not subs:
             abort(404)
         dirs = [{"name": s.rstrip("/"), "href": path_href(prefix + s)} for s in subs]
-        files, truncated, shown = [], False, len(dirs)
+        files, truncated = [], False
 
     home = "users/" + user + "/"
     mine = prefix.startswith(home)
@@ -607,12 +607,13 @@ def render(bucket, prefix, user, groups):
     if continued:
         dirs = []
     total = sum(f["bytes"] for f in files)
+    more = "+" if truncated else ""
     bits = []
     if dirs:
-        bits.append(f"{len(dirs)} folder" + ("s" if len(dirs) != 1 else ""))
+        bits.append(f"{len(dirs)}{more if not files else ''} folder" + ("s" if len(dirs) != 1 else ""))
     if files:
-        bits.append(f"{len(files)} file" + ("s" if len(files) != 1 else ""))
-        bits.append(human(total))
+        bits.append(f"{len(files)}{more} file" + ("s" if len(files) != 1 else ""))
+        bits.append(human(total) + more)
     tally = " \u00b7 ".join(bits) if bits else "empty"
 
     name = [p for p in prefix.split("/") if p]
@@ -645,8 +646,6 @@ def render(bucket, prefix, user, groups):
         other=other,
         tally=tally,
         bucket=bucket,
-        truncated=truncated,
-        shown=shown,
         mine=mine,
         is_home=mine and home_rel == "",
         upload_href="/_upload/" if mine else None,

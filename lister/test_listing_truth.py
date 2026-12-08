@@ -218,6 +218,18 @@ class Truth(Base):
         self.assertEqual(sorted("href=" in a for a, _ in cards + rows), [False, False, True, True])
         self.assertIn(".p-card:not([href]), .p-row:not([href]) { border-style: dashed;", body)
 
+    def test_a_cut_listing_says_so_in_its_tally(self):
+        grid = L.GRID_MAX
+        L.GRID_MAX = 50
+        self.bucket = FakeBucket(tree(), page=20)
+        try:
+            body = self.page("/c0ffee/many/")
+        finally:
+            L.GRID_MAX = grid
+        self.assertEqual(re.search(r"<h1>.*?</h1><p>(.*?)</p>", body).group(1), "60+ files \u00b7 60 B+")
+        self.assertNotIn("truncated", body.split("</style>")[-1])
+        self.assertEqual(re.search(r"<h1>.*?</h1><p>(.*?)</p>", self.page("/c0ffee/docs/")).group(1), "3 files \u00b7 3 B")
+
     def test_the_page_ships_only_the_icons_it_draws(self):
         with open(TEMPLATE, encoding="utf-8") as fh:
             source = fh.read()

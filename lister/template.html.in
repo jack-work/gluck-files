@@ -168,7 +168,7 @@
 
   {% if next_href or continued %}<div class="p-more">{% if next_href %}<a class="p-btn" href="{{ next_href }}">Show next {{ next_n }}</a>{% endif %}<span>{{ start_n + 1 }} to {{ start_n + shown_n }} of {{ media_n }}</span>{% if continued %}<a class="p-btn ghost" href="{{ first_href }}?order=desc">Newest</a>{% endif %}</div>{% endif %}
 
-  <p class="p-foot">{{ bucket }} on spain{% if truncated %} &middot; listing truncated at {{ shown }} entries{% endif %}</p>
+  <p class="p-foot">{{ bucket }} on spain</p>
 </main>
 
 {% if select %}
