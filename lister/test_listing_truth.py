@@ -36,6 +36,8 @@ def tree():
         objs[f"c0ffee/many/2024{i // 28 + 1:02d}{i % 28 + 1:02d}_120000.jpg"] = b"j"
     for n in ("bravo.pdf", "Alpha.pdf", "charlie.txt", ".dotfile", ".other"):
         objs["c0ffee/docs/" + n] = b"d"
+    for n in ("song-c0de.mp3", "notes-c0de.txt", "scan-c0de.pdf", "bundle-c0de.tar.gz"):
+        objs["c0ffee/kinds/" + n] = b"k"
     return objs
 
 
@@ -191,6 +193,13 @@ class Truth(Base):
             self.assertIn(f"<title>{title}</title>", body)
             self.assertIn("<meta name=viewport", body)
             self.assertIn('<a href="/">Your files</a>', body)
+
+    def test_a_row_wears_the_play_glyph_only_for_what_plays(self):
+        body = self.page("/c0ffee/kinds/")
+        rows = dict((re.sub("<[^>]+>", "", nm), icon) for icon, nm in
+                    re.findall(r'<a class="p-row"[^>]*><svg[^>]*><use href="#([^"]+)"/></svg><span class="nm">(.*?)</span>', body))
+        self.assertEqual(rows, {"bundle-c0de.tar.gz": "ic-doc", "notes-c0de.txt": "ic-doc",
+                                "scan-c0de.pdf": "ic-doc", "song-c0de.mp3": "ic-play"})
 
     def test_the_page_ships_only_the_icons_it_draws(self):
         with open(TEMPLATE, encoding="utf-8") as fh:
