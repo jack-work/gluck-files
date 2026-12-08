@@ -230,6 +230,11 @@ class Truth(Base):
         self.assertNotIn("truncated", body.split("</style>")[-1])
         self.assertEqual(re.search(r"<h1>.*?</h1><p>(.*?)</p>", self.page("/c0ffee/docs/")).group(1), "3 files \u00b7 3 B")
 
+    def test_a_one_letter_crumb_is_still_a_whole_target(self):
+        body = self.page("/c0ffee/photos/")
+        self.assertIn(".p-crumbs a { min-width: 24px;", body)
+        self.assertIn("@media (pointer: coarse) { .p-crumbs a { min-width: 44px; } }", body)
+
     def test_the_page_ships_only_the_icons_it_draws(self):
         with open(TEMPLATE, encoding="utf-8") as fh:
             source = fh.read()
