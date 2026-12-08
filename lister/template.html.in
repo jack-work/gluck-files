@@ -19,7 +19,7 @@
   .p-btn.ghost { background: transparent; color: var(--z-ink); }
   .p-btn:focus-visible, .p-tile a:focus-visible, .p-card:focus-visible { outline: 3px dotted var(--z-focus); outline-offset: 3px; }
   .p-wrap { max-width: 1280px; margin: 0 auto; padding: 0 0 120px; }
-  .p-crumbs { display: flex; flex-wrap: wrap; gap: 2px 0; padding: 12px 14px 0; font: 20px/1.3 var(--fontpack-mono); letter-spacing: .06em; word-break: break-all; }
+  .p-crumbs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; padding: 12px 14px 0; font: 20px/1.3 var(--fontpack-mono); letter-spacing: .06em; word-break: break-all; }
   .p-crumbs a { min-width: 24px; text-align: center; color: var(--z-accent); text-decoration: none; padding: 9px 7px; margin: 0 -7px; }
   @media (pointer: coarse) { .p-crumbs a { min-width: 44px; } }
   .p-crumbs .sep { margin: 0 7px; color: var(--gold); }

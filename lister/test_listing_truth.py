@@ -235,6 +235,9 @@ class Truth(Base):
         self.assertIn(".p-crumbs a { min-width: 24px;", body)
         self.assertIn("@media (pointer: coarse) { .p-crumbs a { min-width: 44px; } }", body)
 
+    def test_the_crumb_separators_sit_on_the_line_of_the_names(self):
+        self.assertIn(".p-crumbs { display: flex; flex-wrap: wrap; align-items: baseline;", self.page("/c0ffee/photos/"))
+
     def test_the_page_ships_only_the_icons_it_draws(self):
         with open(TEMPLATE, encoding="utf-8") as fh:
             source = fh.read()
