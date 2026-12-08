@@ -38,6 +38,8 @@ def tree():
         objs["c0ffee/docs/" + n] = b"d"
     for n in ("song-c0de.mp3", "notes-c0de.txt", "scan-c0de.pdf", "bundle-c0de.tar.gz"):
         objs["c0ffee/kinds/" + n] = b"k"
+    for n in ("trailing-dot-c0de.", "plain-c0de.txt", "dots-c0de./inside.txt", "fine-c0de/inside.txt"):
+        objs["c0ffee/odd/" + n] = b"o"
     return objs
 
 
@@ -200,6 +202,21 @@ class Truth(Base):
                     re.findall(r'<a class="p-row"[^>]*><svg[^>]*><use href="#([^"]+)"/></svg><span class="nm">(.*?)</span>', body))
         self.assertEqual(rows, {"bundle-c0de.tar.gz": "ic-doc", "notes-c0de.txt": "ic-doc",
                                 "scan-c0de.pdf": "ic-doc", "song-c0de.mp3": "ic-play"})
+
+    def test_a_name_that_cannot_be_opened_does_not_look_or_read_like_a_link(self):
+        body = self.page("/c0ffee/odd/")
+        cards = re.findall(r'<a class="p-card"([^>]*)>(.*?)</a>', body)
+        rows = re.findall(r'<a class="p-row"([^>]*)>(.*?)</a>', body)
+        note = "cannot be opened from here"
+        for attrs, inner in cards + rows:
+            text = re.sub("<[^>]+>", "", inner)
+            if "href=" in attrs:
+                self.assertNotIn(note, attrs + inner, text)
+            else:
+                self.assertIn('title="This name ' + note + '"', attrs, text)
+                self.assertIn('<span class="vh">, ' + note + "</span>", inner, text)
+        self.assertEqual(sorted("href=" in a for a, _ in cards + rows), [False, False, True, True])
+        self.assertIn(".p-card:not([href]), .p-row:not([href]) { border-style: dashed;", body)
 
     def test_the_page_ships_only_the_icons_it_draws(self):
         with open(TEMPLATE, encoding="utf-8") as fh:

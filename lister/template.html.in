@@ -59,6 +59,7 @@
   .p-row .nm { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; }
   .p-row .nm bdi { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .p-row .nm .x { flex: none; }
+  .p-card:not([href]), .p-row:not([href]) { border-style: dashed; color: var(--z-muted); cursor: default; }
   .p-row .sz { font: 17px/1 var(--fontpack-mono); color: var(--z-muted); }
   .p-empty { padding: 34px 18px; text-align: center; color: var(--z-muted); }
   .p-empty h2 { margin: 0 0 6px; font: 400 32px/1.1 var(--fontpack-display); color: var(--z-ink); }
@@ -137,7 +138,7 @@
 
   {% if dirs %}
   <div class="p-cards">
-    {% for d in dirs %}<a class="p-card"{% if d.href %} href="{{ d.href }}"{% endif %}><svg class="ic" style="--w:10;--h:8;--px:3px" viewBox="0 0 10 8" aria-hidden="true"><use href="#ic-folder"/></svg><b>{{ d.name|marked_name }}</b></a>{% endfor %}
+    {% for d in dirs %}<a class="p-card"{% if d.href %} href="{{ d.href }}"{% else %} title="This name cannot be opened from here"{% endif %}><svg class="ic" style="--w:10;--h:8;--px:3px" viewBox="0 0 10 8" aria-hidden="true"><use href="#ic-folder"/></svg><b>{{ d.name|marked_name }}</b>{% if not d.href %}<span class="vh">, cannot be opened from here</span>{% endif %}</a>{% endfor %}
   </div>
   {% endif %}
 
@@ -159,7 +160,7 @@
 
   {% if other %}
   <div class="p-other">
-    {% for f in other %}<a class="p-row"{% if f.viewer or f.href %} href="{{ f.viewer or f.href }}"{% endif %}>{% if f.viewer %}<svg class="ic" style="--w:7;--h:9;--px:3px" viewBox="0 0 7 9" aria-hidden="true"><use href="#ic-play"/></svg>{% else %}<svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-doc"/></svg>{% endif %}<span class="nm">{{ f.name|fitted_name }}</span><span class="sz">{{ f.size }}</span></a>{% endfor %}
+    {% for f in other %}<a class="p-row"{% if f.viewer or f.href %} href="{{ f.viewer or f.href }}"{% else %} title="This name cannot be opened from here"{% endif %}>{% if f.viewer %}<svg class="ic" style="--w:7;--h:9;--px:3px" viewBox="0 0 7 9" aria-hidden="true"><use href="#ic-play"/></svg>{% else %}<svg class="ic" style="--w:8;--h:10;--px:3px" viewBox="0 0 8 10" aria-hidden="true"><use href="#ic-doc"/></svg>{% endif %}<span class="nm">{{ f.name|fitted_name }}</span>{% if not (f.viewer or f.href) %}<span class="vh">, cannot be opened from here</span>{% endif %}<span class="sz">{{ f.size }}</span></a>{% endfor %}
   </div>
   {% endif %}
 
