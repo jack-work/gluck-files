@@ -6,6 +6,7 @@ and the viewer's arrows. Rendered through the BUILT template
 
 import os
 import re
+from datetime import date, timedelta
 import unittest
 from urllib.parse import quote, unquote
 
@@ -43,7 +44,7 @@ def tree():
     return objs
 
 
-class Truth(Base):
+class Tree(Base):
     def setUp(self):
         super().setUp()
         self.template = L.PAGE_TEMPLATE
@@ -72,6 +73,8 @@ class Truth(Base):
         self.assertIsNotNone(m, name)
         return m.group(0)
 
+
+class Truth(Tree):
     def test_no_preview_is_promised_where_none_is_made(self):
         body = self.page("/c0ffee/photos/")
         self.assertFalse(WAIT in body)
@@ -245,6 +248,40 @@ class Truth(Base):
         drawn = set(re.findall(r'<use href="#([^"]+)"', source))
         self.assertTrue(defined)
         self.assertEqual(defined - drawn, set())
+
+
+ROWS = __import__("json").load(open(os.path.join(HERE, "fixtures", "listing-truth.json")))["rows"]
+
+
+def built(spec):
+    objs = {}
+    for part in spec:
+        for i in range(part.get("photos", 0)):
+            day = date(2019, 1, 1) + timedelta(days=i)
+            objs[f"{part['prefix']}{day:%Y%m%d}_120000.jpg"] = b"j"
+        for k in part.get("keys", []):
+            objs[part["prefix"] + k] = b"k"
+    return objs
+
+
+class Rows(Tree):
+    def test_rows(self):
+        for row in ROWS:
+            with self.subTest(row["name"]):
+                self.bucket.objects.clear()
+                self.bucket.objects.update(built(row["tree"]))
+                folder = row["viewer"]["folder"]
+                grid = sorted((k[len(folder):] for k in self.bucket.objects if k.startswith(folder)), key=L.grid_key)
+                me = grid[row["viewer"]["open"]]
+                body = self.page("/_files/view?uri=" + quote("/" + folder + me, safe=""), user=row["as"])
+                arrows = {side: unquote(name) for side, name in re.findall(r"class='arrow (\w)' href=\"[^\"]*%2F([^\"%&]+)", body)}
+                want = {side: grid[i] for side, i in row["expect"]["arrows"].items() if i is not None}
+                self.assertEqual(arrows, want)
+                if row["expect"].get("back_holds_tile"):
+                    back = re.search(r'<a href="([^"]*)" aria-label=Back>', body).group(1).replace("&amp;", "&")
+                    page, _, frag = back.partition("#")
+                    self.assertEqual(frag, "t-" + me)
+                    self.assertTrue('id="t-' + me + '"' in self.page(page, user=row["as"]), "Back's page lacks the tile: " + back)
 
 
 if __name__ == "__main__":

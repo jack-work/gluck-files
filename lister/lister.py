@@ -798,7 +798,7 @@ def media_viewer():
     folder = path_href(here) or "/"
     if kind in ("image", "video") and ACL.allows(user, caller_groups(), here, "list"):
         try:
-            _dirs, siblings, _t, _n = listing(bucket, here)
+            _dirs, siblings, _t, _n = listing(bucket, here, GRID_MAX)
             names = sorted((f["name"] for f in siblings
                             if kind_of(f["name"]) in ("image", "video") and not f["name"].startswith(".")), key=grid_key)
             me = key[len(here):]

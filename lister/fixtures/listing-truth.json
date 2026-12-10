@@ -1,0 +1,9 @@
+{
+  "about": "Rows for the listing unit. A row builds a tree (literal keys, or 'photos': N dated photos under a prefix), grants read and list as named, opens 'get' as 'as', and checks 'expect'. For a viewer row, 'open' is the photo's index in the grid's order (newest first); 'arrows' names the grid neighbours the viewer must link (by index, or null for none); 'back_holds_tile' says the Back link's page must carry the tile it came from.",
+  "rows": [
+    {"name": "a photo among the newest of a folder over the 2000-entry listing cap keeps the grid's arrows and a Back page that holds it", "tree": [{"prefix": "c0ffee/big/", "photos": 2300}], "as": "admin", "viewer": {"folder": "c0ffee/big/", "open": 450}, "expect": {"arrows": {"l": 449, "r": 451}, "back_holds_tile": true}},
+    {"name": "the newest photo of a folder over the cap has a right arrow and no left one", "tree": [{"prefix": "c0ffee/big/", "photos": 2300}], "as": "admin", "viewer": {"folder": "c0ffee/big/", "open": 0}, "expect": {"arrows": {"l": null, "r": 1}, "back_holds_tile": true}},
+    {"name": "the oldest photo of a folder over the cap has a left arrow and no right one", "tree": [{"prefix": "c0ffee/big/", "photos": 2300}], "as": "admin", "viewer": {"folder": "c0ffee/big/", "open": 2299}, "expect": {"arrows": {"l": 2298, "r": null}, "back_holds_tile": true}},
+    {"name": "a small folder still steps as before", "tree": [{"prefix": "c0ffee/small/", "photos": 5}], "as": "admin", "viewer": {"folder": "c0ffee/small/", "open": 2}, "expect": {"arrows": {"l": 1, "r": 3}, "back_holds_tile": true}}
+  ]
+}
