@@ -878,6 +878,8 @@
             # exit status and a failing test builds green.
             set -o pipefail
             cp ${./lister}/test_*.py ${./lister}/fakebucket.py .
+            cp -r ${./lister/fixtures} fixtures
+            cp ${./lib/media-document-policy.nix} media-document-policy.nix
             export PYTHONPATH=${listerSrcFor pkgs}
             export LISTER_ACL_DB=$PWD/acl-test.db
             ${py}/bin/python3 ${file} 2>&1 | tee $out
@@ -890,6 +892,7 @@
           client-prefixes = suite "client-prefixes" "test_client_prefixes.py";
           media-authz = suite "media-authz" "test_media_authz.py";
           viewer = suite "viewer" "test_viewer.py";
+          viewer-preview = suite "viewer-preview" "test_viewer_preview.py";
           bucket-for = suite "bucket-for" "test_lister.py";
           hrefs = (suite "hrefs" "test_hrefs.py").overrideAttrs { LISTER_TEMPLATE_BUILT = listerTemplateFor pkgs; };
           storage-down = suite "storage-down" "test_storage_down.py";
