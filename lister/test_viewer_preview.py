@@ -26,6 +26,10 @@ def viewer_policy():
     raise FileNotFoundError("media-document-policy.nix")
 
 
+KNOWN = {"default-src", "script-src", "object-src", "media-src", "img-src", "style-src", "font-src",
+         "base-uri", "form-action", "frame-ancestors"}
+
+
 def allows_self(policy, directive):
     sources = policy.get(directive, policy.get("default-src", ["'none'"]))
     return "'self'" in sources
@@ -35,6 +39,9 @@ class Preview(Base):
     def test_every_row(self):
         L.ACL.grant("user:dad", "dad/", "read", "admin")
         policy = viewer_policy()
+        self.assertLessEqual(set(policy), KNOWN, "a directive beyond the known set")
+        for directive in ("img-src", "media-src"):
+            self.assertEqual(policy.get(directive), ["'self'"], directive + " must be this site only")
         original = L.s3.head_object
         try:
             for row in ROWS:
