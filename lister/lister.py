@@ -408,6 +408,7 @@ PLAYER_TYPES = {t: t.split("/", 1)[0] for t in (
     "audio/mpeg", "audio/mp4", "audio/aac", "audio/wav", "audio/x-wav", "audio/ogg", "audio/opus",
     "audio/flac", "video/mp4", "video/x-m4v", "video/quicktime", "video/webm", "video/ogg")}
 PLAYER_TYPES.update({t: "image" for t in ("image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif")})
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif")
 
 
 def plays_in_viewer(key):
@@ -790,7 +791,7 @@ def media_viewer():
         abort(404)
     kind = PLAYER_TYPES.get(meta.get("ContentType"))
     if kind is None and meta.get("ContentType") in ("application/octet-stream", "binary/octet-stream") \
-            and key.lower().endswith((".heic", ".heif")):
+            and key.lower().endswith(IMAGE_EXTENSIONS):
         kind = "image"
     prev_href = next_href = None
     here = key.rsplit("/", 1)[0] + "/" if "/" in key else ""
