@@ -801,14 +801,15 @@ def media_viewer():
         try:
             _dirs, siblings, _t, _n = listing(bucket, here, GRID_MAX)
             names = sorted((f["name"] for f in siblings
-                            if kind_of(f["name"]) in ("image", "video") and plays_in_viewer(f["name"])
-                            and not f["name"].startswith(".")), key=grid_key)
+                            if kind_of(f["name"]) in ("image", "video") and not f["name"].startswith(".")), key=grid_key)
             me = key[len(here):]
             if me in names:
                 i = names.index(me)
                 limit = page_limit()
-                prev_href = with_limit(viewer_link(here + names[i - 1]), limit) if i > 0 else None
-                next_href = with_limit(viewer_link(here + names[i + 1]), limit) if i + 1 < len(names) else None
+                before = next((n for n in reversed(names[:i]) if plays_in_viewer(n)), None)
+                after_me = next((n for n in names[i + 1:] if plays_in_viewer(n)), None)
+                prev_href = with_limit(viewer_link(here + before), limit) if before else None
+                next_href = with_limit(viewer_link(here + after_me), limit) if after_me else None
                 start = i - i % limit
                 back = [("order", "desc")] if start or limit != PAGE_DEFAULT else []
                 if limit != PAGE_DEFAULT:
