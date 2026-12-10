@@ -167,7 +167,7 @@
 
   {% if not dirs and not files %}<div class="p-empty">{% if upload_href %}<h2>Nothing here yet</h2><p>Photos and videos you upload show up here.</p><a class="p-btn" href="{{ upload_href }}"><svg class="ic" style="--w:9;--h:9;--px:2px" viewBox="0 0 9 9" aria-hidden="true"><use href="#ic-up"/></svg> Upload photos</a>{% else %}<h2>Nothing here</h2><p>No files are stored under this name.</p>{% endif %}</div>{% endif %}
 
-  {% if next_href or continued %}<div class="p-more">{% if next_href %}<a class="p-btn" href="{{ next_href }}">Show next {{ next_n }}</a>{% endif %}<span>{{ start_n + 1 }} to {{ start_n + shown_n }} of {{ media_n }}</span>{% if continued %}<a class="p-btn ghost" href="{{ first_href }}?order=desc">Newest</a>{% endif %}</div>{% endif %}
+  {% if next_href or continued %}<div class="p-more">{% if next_href %}<a class="p-btn" href="{{ next_href }}">Show next {{ next_n }}</a>{% endif %}{% if shown_n %}<span>{{ start_n + 1 }} to {{ start_n + shown_n }} of {{ media_n }}</span>{% endif %}{% if continued %}<a class="p-btn ghost" href="{{ first_href }}?order=desc">Newest</a>{% endif %}</div>{% endif %}
 
   <p class="p-foot">{{ bucket }} on spain</p>
 </main>

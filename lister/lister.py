@@ -487,7 +487,8 @@ NODAY = "0000-00-00"
 
 
 def thumbs_for(client, where, inner):
-    """name -> etag for the small copies beside this folder's files, None where the thumbnailer gave up."""
+    """name -> etag for the small copies beside this folder's files, None where the thumbnailer gave up;
+    None for the whole answer when the listing failed, so no tile promises a preview the page cannot know of."""
     found, token, seen = {}, None, set()
     pages = pages_for(GRID_MAX)
     base = ".thumbs/" + inner
@@ -499,7 +500,7 @@ def thumbs_for(client, where, inner):
         try:
             page = client.list_objects_v2(**kw)
         except ClientError:
-            return {}
+            return None
         for o in page.get("Contents", []):
             n = o["Key"][len(base):]
             if n.endswith(".jpg"):
@@ -531,15 +532,15 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
     for f in files:
         f["kind"] = kind_of(f["name"])
         f["day"] = day_of(f["name"], None)
-        if f["day"] == UNDATED:
+        if f["day"] == UNDATED or day_label(f["day"]) == "No date":
             f["day"] = NODAY
         f["heic"] = f["name"].lower().endswith((".heic", ".heif"))
         f["picked"] = f["name"] in picks
         f["id"] = tile_id(f["name"])
         f["viewer"] = with_limit(f.get("viewer"), limit)
-        tag = thumbs.get(f["name"])
+        tag = (thumbs or {}).get(f["name"])
         f["thumb"] = bool(tag) and bool(f["href"]) and f["kind"] in ("image", "video")
-        f["wait"] = previews and f["kind"] in ("image", "video") and f["name"] not in thumbs
+        f["wait"] = previews and thumbs is not None and f["kind"] in ("image", "video") and f["name"] not in thumbs
         if f["thumb"]:
             f["thumb_url"] = "/_thumb" + path_href(prefix + f["name"]) + "?v=" + quote(tag, safe="")
             f["thumb_w"] = f["thumb_h"] = THUMB_EDGE
@@ -600,7 +601,7 @@ def render(bucket, prefix, user, groups):
             client, where, inner = PLACES.at(bucket, prefix)
             thumbs = thumbs_for(client, where, inner)
         except (Unplaced, ClientError):
-            thumbs = {}
+            thumbs = None
     dirs = [d for d in dirs if not d["name"].startswith(".")]
     files = [f for f in files if not f["name"].startswith(".")]
     days, other, start_media, shown_media, nmedia, next_href, next_n, continued = provino(
@@ -798,9 +799,10 @@ def media_viewer():
     folder = path_href(here) or "/"
     if kind in ("image", "video") and ACL.allows(user, caller_groups(), here, "list"):
         try:
-            _dirs, siblings, _t, _n = listing(bucket, here)
+            _dirs, siblings, _t, _n = listing(bucket, here, GRID_MAX)
             names = sorted((f["name"] for f in siblings
-                            if kind_of(f["name"]) in ("image", "video") and not f["name"].startswith(".")), key=grid_key)
+                            if kind_of(f["name"]) in ("image", "video") and plays_in_viewer(f["name"])
+                            and not f["name"].startswith(".")), key=grid_key)
             me = key[len(here):]
             if me in names:
                 i = names.index(me)
