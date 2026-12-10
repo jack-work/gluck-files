@@ -31,6 +31,7 @@
     {"name": "a row wears the play glyph only for what plays", "tree": "base", "as": "admin", "get": "/c0ffee/kinds/", "expect": [{"row_icons": {"bundle-c0de.tar.gz": "ic-doc", "notes-c0de.txt": "ic-doc", "scan-c0de.pdf": "ic-doc", "song-c0de.mp3": "ic-play"}}]},
     {"name": "a name that cannot be opened does not look or read like a link", "tree": "base", "as": "admin", "get": "/c0ffee/odd/", "expect": [{"unopenable": {"note": "cannot be opened from here", "linked": 2, "unlinked": 2}}, {"has": ".p-card:not([href]), .p-row:not([href]) { border-style: dashed;", "where": "page"}]},
     {"name": "a cut listing says so in its tally", "tree": "base", "as": "admin", "setup": {"grid_max": 50, "list_page": 20}, "get": "/c0ffee/many/", "expect": [{"tally": "60+ files \u00b7 60 B+"}, {"lacks": "truncated"}]},
-    {"name": "an uncut listing beside it keeps its plain tally", "tree": "base", "as": "admin", "setup": {"grid_max": 50, "list_page": 20}, "get": "/c0ffee/docs/", "expect": [{"tally": "3 files \u00b7 3 B"}]}
+    {"name": "an uncut listing beside it keeps its plain tally", "tree": "base", "as": "admin", "setup": {"grid_max": 50, "list_page": 20}, "get": "/c0ffee/docs/", "expect": [{"tally": "3 files \u00b7 3 B"}]},
+    {"name": "the arrows skip a video the viewer cannot stage", "tree": [{"keys": {"c0ffee/kinds3/20250103_100000.jpg": "j", "c0ffee/kinds3/20250102_100000.3gp": "j", "c0ffee/kinds3/20250101_100000.jpg": "j"}}], "as": "admin", "viewer": {"folder": "c0ffee/kinds3/", "open": "20250103_100000.jpg"}, "expect": {"arrows": {"l": null, "r": "20250101_100000.jpg"}}}
   ]
 }
