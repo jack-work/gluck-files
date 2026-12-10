@@ -532,7 +532,7 @@ def provino(files, prefix, select, picks, thumbs, limit, after, query, previews=
     for f in files:
         f["kind"] = kind_of(f["name"])
         f["day"] = day_of(f["name"], None)
-        if f["day"] == UNDATED:
+        if f["day"] == UNDATED or day_label(f["day"]) == "No date":
             f["day"] = NODAY
         f["heic"] = f["name"].lower().endswith((".heic", ".heif"))
         f["picked"] = f["name"] in picks
