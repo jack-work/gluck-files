@@ -8,6 +8,8 @@
     {"name": "c0ffee-loop.gif",  "content_type": "image/gif",  "disposition": null,         "size": 81000,   "expect": {"element": "img",   "policy": "img-src",   "heic_note": false}},
     {"name": "c0ffee-live.heic", "content_type": "image/heic", "disposition": null,         "size": 3100000, "expect": {"element": "img",   "policy": "img-src",   "heic_note": true}},
     {"name": "c0ffee-raw.heic",  "content_type": "application/octet-stream", "disposition": null, "size": 3100000, "expect": {"element": "img", "policy": "img-src", "heic_note": true}},
+    {"name": "c0ffee-cli.png",   "content_type": "binary/octet-stream",      "disposition": null, "size": 5000,    "expect": {"element": "img", "policy": "img-src", "heic_note": false}},
+    {"name": "c0ffee-up.jpg",    "content_type": "application/octet-stream", "disposition": "attachment", "size": 5000, "expect": {"element": "img", "policy": "img-src", "heic_note": false}},
     {"name": "c0ffee-kept.png",  "content_type": "image/png",  "disposition": "attachment; filename=\"kept.png\"", "size": 700, "expect": {"element": "img", "policy": "img-src", "heic_note": false}},
     {"name": "c0ffee-clip.mp4",  "content_type": "video/mp4",  "disposition": null,         "size": 9000000, "expect": {"element": "video", "policy": "media-src", "heic_note": false}},
     {"name": "c0ffee-note.mp3",  "content_type": "audio/mpeg", "disposition": null,         "size": 300000,  "expect": {"element": "audio", "policy": "media-src", "heic_note": false}},
