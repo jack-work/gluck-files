@@ -415,7 +415,7 @@ def is_page_load(headers):
     dest = headers.get("Sec-Fetch-Dest")
     if dest:
         return dest == "document"
-    return "text/html" in headers.get("Accept", "")
+    return any(part.split(";", 1)[0].strip().lower() == "text/html" for part in headers.get("Accept", "").split(","))
 
 
 def plays_in_viewer(key):

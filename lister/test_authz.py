@@ -145,7 +145,8 @@ class Authorisation(unittest.TestCase):
                            ('/dad/a.mp3',{'Range':'bytes=0-','Accept':'*/*'}),
                            ('/dad/a.mp3',{'Sec-Fetch-Dest':'audio','Accept':nav}),
                            ('/dad/a.mp3?download=1',{'Sec-Fetch-Dest':'document'}),('/dad/a.mp3?download=1',{'Accept':nav}),
-                           ('/dad/a.pdf',{'Sec-Fetch-Dest':'document'}),('/dad/a.html',{'Sec-Fetch-Dest':'document'}),('/dad/a.pdf',{'Accept':nav})]:
+                           ('/dad/a.pdf',{'Sec-Fetch-Dest':'document'}),('/dad/a.html',{'Sec-Fetch-Dest':'document'}),('/dad/a.pdf',{'Accept':nav}),
+                           ('/dad/a.mp3',{'Accept':'application/x-text/html-like'}),('/dad/a.mp3',{'Accept':'text/htmlx'})]:
             dest=extra
             r=self.ask(uri,**extra)
             self.assertEqual(r.status_code,200,(uri,dest))
