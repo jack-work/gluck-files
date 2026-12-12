@@ -498,6 +498,13 @@ api_bind_addr = "127.0.0.1:28393"
         status,h,body=self.get('/dad/movie.mp4',headers={'Sec-Fetch-Dest':'video','Range':'bytes=0-99'})
         self.assertEqual(status,206)
         self.assertEqual(body,self.data[:100])
+        navigation='text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        status,h,body=self.get('/dad/movie.mp4',headers={'Accept':navigation})
+        self.assertEqual((status,h['location']),(303,'/_files/view?uri=%2Fdad%2Fmovie.mp4'),'a navigation without fetch metadata')
+        self.assertNotIn(self.data[:64],body)
+        for accept in ('audio/*;q=0.9,*/*;q=0.8','*/*'):
+            status,h,body=self.get('/dad/movie.mp4',headers={'Accept':accept,'Range':'bytes=0-99'})
+            self.assertEqual((status,body),(206,self.data[:100]),'a media request without fetch metadata: '+accept)
         status,h,body=self.get('/dad/page.html',headers={'Sec-Fetch-Dest':'document'})
         self.assertEqual(status,200)
         self.assertEqual(h['content-type'],'text/html')

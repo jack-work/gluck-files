@@ -128,17 +128,25 @@ class Authorisation(unittest.TestCase):
             self.assertNotIn('X-Files-URI',r.headers)
 
     def test_a_page_load_of_audio_or_video_goes_to_the_viewer(self):
-        for uri, loc in [('/dad/a.mp3','/_files/view?uri=%2Fdad%2Fa.mp3'),('/dad/a%20b.MOV','/_files/view?uri=%2Fdad%2Fa%2520b.MOV')]:
-            r=self.ask(uri,**{'Sec-Fetch-Dest':'document'})
+        safari_nav='text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        for uri, loc, extra in [('/dad/a.mp3','/_files/view?uri=%2Fdad%2Fa.mp3',{'Sec-Fetch-Dest':'document'}),
+                                ('/dad/a%20b.MOV','/_files/view?uri=%2Fdad%2Fa%2520b.MOV',{'Sec-Fetch-Dest':'document'}),
+                                ('/dad/a.mp3','/_files/view?uri=%2Fdad%2Fa.mp3',{'Accept':safari_nav})]:
+            r=self.ask(uri,**extra)
             self.assertEqual(r.status_code,303,uri)
             self.assertEqual(r.headers['Location'],loc)
             self.assertNotIn('X-Files-URI',r.headers)
             self.assertEqual(r.headers['Cache-Control'],'no-store')
 
     def test_the_player_and_downloads_get_the_object(self):
-        for uri, dest in [('/dad/a.mp3','video'),('/dad/a.mp3','audio'),('/dad/a.mp3',None),
-                          ('/dad/a.mp3?download=1','document'),('/dad/a.pdf','document'),('/dad/a.html','document')]:
-            extra={'Sec-Fetch-Dest':dest} if dest else {}
+        nav='text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
+        for uri, extra in [('/dad/a.mp3',{'Sec-Fetch-Dest':'video'}),('/dad/a.mp3',{'Sec-Fetch-Dest':'audio'}),('/dad/a.mp3',{}),
+                           ('/dad/a.mp3',{'Range':'bytes=0-1','Accept':'audio/*;q=0.9,*/*;q=0.8'}),
+                           ('/dad/a.mp3',{'Range':'bytes=0-','Accept':'*/*'}),
+                           ('/dad/a.mp3',{'Sec-Fetch-Dest':'audio','Accept':nav}),
+                           ('/dad/a.mp3?download=1',{'Sec-Fetch-Dest':'document'}),('/dad/a.mp3?download=1',{'Accept':nav}),
+                           ('/dad/a.pdf',{'Sec-Fetch-Dest':'document'}),('/dad/a.html',{'Sec-Fetch-Dest':'document'}),('/dad/a.pdf',{'Accept':nav})]:
+            dest=extra
             r=self.ask(uri,**extra)
             self.assertEqual(r.status_code,200,(uri,dest))
             self.assertIn('X-Files-URI',r.headers)

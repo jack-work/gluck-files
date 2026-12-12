@@ -411,6 +411,13 @@ PLAYER_TYPES.update({t: "image" for t in ("image/jpeg", "image/png", "image/webp
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".heic", ".heif")
 
 
+def is_page_load(headers):
+    dest = headers.get("Sec-Fetch-Dest")
+    if dest:
+        return dest == "document"
+    return "text/html" in headers.get("Accept", "")
+
+
 def plays_in_viewer(key):
     return key.lower().endswith(PLAYER_EXTENSIONS)
 
@@ -917,7 +924,7 @@ def authorise_object():
     if not in_scope(key, client_scope()) or not ACL.allows(user, caller_groups(), key, "read"):
         return deny(key=key)
     decided(True, "read", bucket, key, user)
-    if (request.headers.get("Sec-Fetch-Dest") == "document" and plays_in_viewer(key)
+    if (is_page_load(request.headers) and plays_in_viewer(key)
             and "download=1" not in request.headers.get("X-Forwarded-Uri", "").partition("?")[2].split("&")):
         headers["Location"] = viewer_href(uri)
         return Response("", status=303, headers=headers)
